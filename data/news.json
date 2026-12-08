@@ -1,0 +1,99 @@
+{
+  "updatedAt": "2026-12-08T18:00:00Z",
+  "dailyBrief": "Resumen IA 24h: El mercado cripto muestra alta volatilidad con fuerte actividad institucional en Bitcoin y Solana. Los reguladores estadounidenses avanzan en normativas para cripto en planes de jubilación 401(k) mientras los flujos en derivados y ballenas en Binance señalan acumulación selectiva en zonas de soporte.",
+  "marketMood": "NEUTRAL",
+  "categories": ["Todas", "Bitcoin", "Altcoins", "DeFi & Web3", "Regulación", "Macro & Mercado"],
+  "articles": [
+    {
+      "id": "news_1",
+      "title": "Solana acelera su hoja de ruta de seguridad post-cuántica para blindar validadores",
+      "summary": "El ecosistema de Solana avanza en firmas resistentes a computación cuántica para reforzar la seguridad institucional de la red a largo plazo.",
+      "source": "THE BLOCK",
+      "sourceColor": "#6366F1",
+      "category": "Altcoins",
+      "sentiment": "BULLISH",
+      "impact": "ALTO",
+      "url": "https://www.theblock.co/",
+      "imageUrl": "",
+      "publishedAt": "Hace 35m"
+    },
+    {
+      "id": "news_2",
+      "title": "EE. UU. finaliza nuevas reglas para permitir activos cripto en planes de retiro 401(k)",
+      "summary": "El Departamento de Trabajo publica directrices claras para gestores de fondos de jubilación, abriendo la puerta a nuevos flujos de capital institucional.",
+      "source": "COINTELEGRAPH",
+      "sourceColor": "#EAB308",
+      "category": "Regulación",
+      "sentiment": "BULLISH",
+      "impact": "ALTO",
+      "url": "https://cointelegraph.com/",
+      "imageUrl": "",
+      "publishedAt": "Hace 1h"
+    },
+    {
+      "id": "news_3",
+      "title": "El préstamo cripto entra en fase institucional con la entrada de mesas de Wall Street",
+      "summary": "Los protocolos de crédito colateralizado y los custodios regulados reemplazan los modelos sin colateral, mejorando la liquidez y estabilidad del mercado.",
+      "source": "CoinDesk",
+      "sourceColor": "#F59E0B",
+      "category": "DeFi & Web3",
+      "sentiment": "BULLISH",
+      "impact": "MEDIO",
+      "url": "https://www.coindesk.com/",
+      "imageUrl": "",
+      "publishedAt": "Hace 1h"
+    },
+    {
+      "id": "news_4",
+      "title": "Ballenas de Bitcoin incrementan su ratio Long/Short en Binance tras barrido de liquidez",
+      "summary": "El interés abierto en futuros perpetuos de BTC muestra divergencia alcista entre cuentas ballena y minoristas tras liquidaciones superiores a $260M.",
+      "source": "CoinDesk",
+      "sourceColor": "#F59E0B",
+      "category": "Bitcoin",
+      "sentiment": "BULLISH",
+      "impact": "ALTO",
+      "url": "https://www.coindesk.com/",
+      "imageUrl": "",
+      "publishedAt": "Hace 2h"
+    },
+    {
+      "id": "news_5",
+      "title": "La SEC cierra una investigación clave sobre plataformas de activos digitales",
+      "summary": "El cierre de expedientes históricos reduce la incertidumbre regulatoria en EE. UU. y favorece el sentimiento en activos de gran capitalización.",
+      "source": "THE BLOCK",
+      "sourceColor": "#6366F1",
+      "category": "Regulación",
+      "sentiment": "BULLISH",
+      "impact": "ALTO",
+      "url": "https://www.theblock.co/",
+      "imageUrl": "",
+      "publishedAt": "Hace 2h"
+    },
+    {
+      "id": "news_6",
+      "title": "Volumen en DEX perpetuos supera récords mensuales impulsado por Hyperliquid",
+      "summary": "Los intercambios descentralizados de futuros capturan cuota creciente frente a exchanges centralizados con spreads competitivos y alta profundidad.",
+      "source": "Decrypt",
+      "sourceColor": "#10B981",
+      "category": "DeFi & Web3",
+      "sentiment": "BULLISH",
+      "impact": "MEDIO",
+      "url": "https://decrypt.co/",
+      "imageUrl": "",
+      "publishedAt": "Hace 3h"
+    },
+    {
+      "id": "news_7",
+      "title": "Bonos del Tesoro y expectativas de tipos de la Fed marcan el ritmo macro de BTC",
+      "summary": "Los operadores de derivados ajustan coberturas ante los próximos datos de inflación y liquidez global del dólar.",
+      "source": "Bitcoin Magazine",
+      "sourceColor": "#F97316",
+      "category": "Macro & Mercado",
+      "sentiment": "NEUTRAL",
+      "impact": "ALTO",
+      "url": "https://bitcoinmagazine.com/",
+      "imageUrl": "",
+      "publishedAt": "Hace 4h"
+    }
+  ]
+}

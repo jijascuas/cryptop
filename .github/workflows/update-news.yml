@@ -1,0 +1,43 @@
+name: Update AI Crypto News (Every 24h)
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # Runs daily at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-summarize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install requests feedparser beautifulsoup4 google-genai
+
+      - name: Fetch, analyze and summarize crypto news
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python scripts/fetch_crypto_news.py
+
+      - name: Commit and push updated news.json
+        run: |
+          git config user.name "CrypTop News Bot"
+          git config user.email "bot@cryptop.jijascuas.github.io"
+          git add data/news.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(news): AI daily crypto news update $(date -u +'%Y-%m-%d')"
+            git push
+          else
+            echo "No news changes to commit."
+          fi
