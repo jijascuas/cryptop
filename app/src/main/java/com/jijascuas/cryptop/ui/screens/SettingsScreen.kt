@@ -2,23 +2,28 @@ package com.jijascuas.cryptop.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jijascuas.cryptop.ui.theme.LocalCrypTopColors
+import com.jijascuas.cryptop.util.LocalAppStrings
+import com.jijascuas.cryptop.util.SupportedLanguages
 import com.jijascuas.cryptop.viewmodel.CrypTopUiState
 import com.jijascuas.cryptop.viewmodel.CrypTopViewModel
 
@@ -28,6 +33,9 @@ fun SettingsScreen(
     viewModel: CrypTopViewModel
 ) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
+    val currentLang = remember(uiState.languageCode) { SupportedLanguages.byCode(uiState.languageCode) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -35,11 +43,11 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("Ajustes", fontWeight = FontWeight.Bold, fontSize = 22.sp)
-            Text("Personalización y configuración de CrypTop", color = ext.mutedText, fontSize = 12.sp)
+            Text(s.settingsTitle, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            Text(s.settingsSubtitle, color = ext.mutedText, fontSize = 12.sp)
         }
 
-        // Aspecto (Modo Día / Modo Noche — inspired by screenshot 6)
+        // Aspecto (Day / Night) + Idioma (15 Google Play languages)
         item {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -52,17 +60,28 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             Icon(
                                 imageVector = if (uiState.isDarkTheme) Icons.Default.DarkMode else Icons.Default.LightMode,
                                 contentDescription = null,
                                 tint = ext.gold
                             )
-                            Column {
-                                Text("Aspecto", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text(if (uiState.isDarkTheme) "Modo Noche activo" else "Modo Día activo", color = ext.mutedText, fontSize = 12.sp)
+                            Column(Modifier.weight(1f)) {
+                                Text(s.appearance, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    if (uiState.isDarkTheme) s.nightModeActive else s.dayModeActive,
+                                    color = ext.mutedText,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
+                        Spacer(Modifier.width(8.dp))
                         Switch(
                             checked = uiState.isDarkTheme,
                             onCheckedChange = { viewModel.toggleTheme(it) }
@@ -72,63 +91,86 @@ fun SettingsScreen(
                     HorizontalDivider(color = ext.subtleBorder)
 
                     Row(
-                        Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showLanguageDialog = true }
+                            .padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             Icon(Icons.Default.Language, contentDescription = null, tint = ext.bull)
-                            Column {
-                                Text("Idioma", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text(if (uiState.languageEs) "Español" else "English", color = ext.mutedText, fontSize = 12.sp)
+                            Column(Modifier.weight(1f)) {
+                                Text(s.language, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    "${currentLang.flag} ${currentLang.nativeName}",
+                                    color = ext.mutedText,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
-                        TextButton(onClick = { viewModel.toggleLanguage(!uiState.languageEs) }) {
-                            Text(if (uiState.languageEs) "Cambiar a EN" else "Switch to ES", fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    HorizontalDivider(color = ext.subtleBorder)
-
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(Icons.Default.RestartAlt, contentDescription = null, tint = ext.bear)
-                            Column {
-                                Text("Simulador de Futuros", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text("Reiniciar cartera virtual a $10,000 USDT", color = ext.mutedText, fontSize = 12.sp)
-                            }
-                        }
-                        TextButton(onClick = { viewModel.resetSimulator() }) {
-                            Text("Reiniciar", color = ext.bear, fontWeight = FontWeight.Bold)
-                        }
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = ext.mutedText)
                     }
                 }
             }
         }
+    }
 
-        // System Status Card (Firebase, GitHub 24h Sync, AdMob Test Mode, No Auth / No IAP)
-        item {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = ext.bull)
-                        Text("CrypTop v1.0.0 · Nativa Android", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+    if (showLanguageDialog) {
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            title = { Text(s.selectLanguage, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(SupportedLanguages.all, key = { it.code }) { lang ->
+                        val isSelected = lang.code == uiState.languageCode
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isSelected) ext.bullBg else MaterialTheme.colorScheme.surface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.setLanguage(lang.code)
+                                    showLanguageDialog = false
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${lang.flag}  ${lang.nativeName}",
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 14.sp,
+                                    color = if (isSelected) ext.bull else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (isSelected) {
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = ext.bull, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
                     }
-                    Text("• Proyecto Firebase vinculado: cryptop-jijascuas", fontSize = 12.sp, color = ext.mutedText)
-                    Text("• Acceso libre: sin registro de cuenta ni compras dentro de la app.", fontSize = 12.sp, color = ext.mutedText)
-                    Text("• Anuncios configurados en modo de prueba oficial (Google AdMob Test IDs).", fontSize = 12.sp, color = ext.mutedText)
-                    Text("• Noticias IA sincronizadas automáticamente cada 24h mediante GitHub Actions (github.com/jijascuas).", fontSize = 12.sp, color = ext.mutedText)
-                    Text("• Aviso: Los análisis de zona de compra y el simulador son herramientas informativas y educativas, no asesoramiento financiero.", fontSize = 11.sp, color = ext.mutedText)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguageDialog = false }) {
+                    Text(s.cancel, maxLines = 1, softWrap = false)
                 }
             }
-        }
+        )
     }
 }

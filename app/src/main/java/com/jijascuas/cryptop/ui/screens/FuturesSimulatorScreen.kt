@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jijascuas.cryptop.ads.AdMobManager
@@ -29,6 +30,7 @@ import com.jijascuas.cryptop.data.model.PositionSide
 import com.jijascuas.cryptop.data.model.SimulatedPosition
 import com.jijascuas.cryptop.ui.theme.LocalCrypTopColors
 import com.jijascuas.cryptop.util.Formatters
+import com.jijascuas.cryptop.util.LocalAppStrings
 import com.jijascuas.cryptop.viewmodel.CrypTopUiState
 import com.jijascuas.cryptop.viewmodel.CrypTopViewModel
 
@@ -38,6 +40,7 @@ fun FuturesSimulatorScreen(
     viewModel: CrypTopViewModel
 ) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
     val activity = LocalContext.current as? Activity
 
     var selectedSymbol by remember { mutableStateOf(uiState.selectedSymbol) }
@@ -49,6 +52,7 @@ fun FuturesSimulatorScreen(
     var showHistory by remember { mutableStateOf(false) }
 
     val asset = uiState.assets.find { it.symbol == selectedSymbol } ?: uiState.assets.firstOrNull()
+    val activeSymbol = asset?.symbol ?: selectedSymbol
     val markPrice = asset?.price ?: 65_000.0
 
     val totalUnrealizedPnl = uiState.openPositions.sumOf { pos ->
@@ -72,7 +76,6 @@ fun FuturesSimulatorScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header + Virtual Wallet Card
         item {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -81,40 +84,40 @@ fun FuturesSimulatorScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column {
-                            Text("Simulador de Futuros (Demo)", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text("Dinero virtual · Precios reales en vivo", color = ext.mutedText, fontSize = 11.sp)
+                        Column(Modifier.weight(1f)) {
+                            Text(s.simTitle, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(s.simSubtitle, color = ext.mutedText, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         IconButton(onClick = { viewModel.resetSimulator() }) {
-                            Icon(Icons.Default.RestartAlt, contentDescription = "Reiniciar cartera", tint = ext.gold)
+                            Icon(Icons.Default.RestartAlt, contentDescription = null, tint = ext.gold)
                         }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            Text("Patrimonio Total", color = ext.mutedText, fontSize = 11.sp)
-                            Text(Formatters.formatPrice(totalEquity), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+                        Column(Modifier.weight(1f)) {
+                            Text(s.totalEquity, color = ext.mutedText, fontSize = 11.sp, maxLines = 1)
+                            Text(Formatters.formatPrice(totalEquity), fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, maxLines = 1)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("PnL No Realizado", color = ext.mutedText, fontSize = 11.sp)
+                            Text(s.unrealizedPnl, color = ext.mutedText, fontSize = 11.sp, maxLines = 1)
                             Text(
                                 text = "${if (totalUnrealizedPnl >= 0) "+" else ""}${Formatters.formatPrice(totalUnrealizedPnl)}",
                                 color = if (totalUnrealizedPnl >= 0) ext.bull else ext.bear,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                fontSize = 17.sp,
+                                maxLines = 1
                             )
                         }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Disponible: ${Formatters.formatPrice(uiState.simBalanceUsdt)} USDT", color = ext.mutedText, fontSize = 12.sp)
-                        Text("En margen: ${Formatters.formatPrice(totalMarginInUse)}", color = ext.mutedText, fontSize = 12.sp)
+                        Text("${s.availableLabel}: ${Formatters.formatPrice(uiState.simBalanceUsdt)}", color = ext.mutedText, fontSize = 12.sp, maxLines = 1)
+                        Text("${s.inMarginLabel}: ${Formatters.formatPrice(totalMarginInUse)}", color = ext.mutedText, fontSize = 12.sp, maxLines = 1)
                     }
                 }
             }
         }
 
-        // Toast Banner
         uiState.simToastMessage?.let { msg ->
             item {
                 Surface(
@@ -127,24 +130,22 @@ fun FuturesSimulatorScreen(
             }
         }
 
-        // Coin Selector
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(uiState.assets.take(10)) { item ->
+                items(uiState.assets, key = { it.symbol }) { item ->
                     FilterChip(
-                        selected = item.symbol == selectedSymbol,
+                        selected = item.symbol == activeSymbol,
                         onClick = {
                             selectedSymbol = item.symbol
                             stopLossText = ""
                             takeProfitText = ""
                         },
-                        label = { Text("${item.baseAsset} · ${Formatters.formatPrice(item.price)}", fontSize = 12.sp) }
+                        label = { Text("${item.baseAsset} · ${Formatters.formatPrice(item.price)}", fontSize = 12.sp, maxLines = 1, softWrap = false) }
                     )
                 }
             }
         }
 
-        // Order Ticket Card
         item {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -152,42 +153,54 @@ fun FuturesSimulatorScreen(
                 modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // Long / Short Toggle
+                    // Long / Short Toggle — FIX: crisp single-line button, zero vertical clipping!
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { side = PositionSide.LONG },
-                            modifier = Modifier.weight(1f).height(44.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                             shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (side == PositionSide.LONG) ext.bull else ext.chipBg,
                                 contentColor = if (side == PositionSide.LONG) Color.White else ext.mutedText
                             )
                         ) {
-                            Text("Abrir LARGO (Long)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(
+                                s.openLong,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         Button(
                             onClick = { side = PositionSide.SHORT },
-                            modifier = Modifier.weight(1f).height(44.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                             shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (side == PositionSide.SHORT) ext.bear else ext.chipBg,
                                 contentColor = if (side == PositionSide.SHORT) Color.White else ext.mutedText
                             )
                         ) {
-                            Text("Abrir CORTO (Short)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(
+                                s.openShort,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
 
-                    // Leverage Slider + Quick Chips
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Apalancamiento (Aislado)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(s.leverageIsolated, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text("${levInt}x", color = ext.gold, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                     }
-                    Slider(
-                        value = leverage,
-                        onValueChange = { leverage = it },
-                        valueRange = 1f..100f
-                    )
+                    Slider(value = leverage, onValueChange = { leverage = it }, valueRange = 1f..100f)
+
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(2, 5, 10, 25, 50, 100).forEach { lv ->
                             Surface(
@@ -200,6 +213,8 @@ fun FuturesSimulatorScreen(
                                         "${lv}x",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
                                         color = if (levInt == lv) MaterialTheme.colorScheme.onPrimary else ext.mutedText
                                     )
                                 }
@@ -207,11 +222,10 @@ fun FuturesSimulatorScreen(
                         }
                     }
 
-                    // Margin Input + Quick % Buttons
                     OutlinedTextField(
                         value = marginText,
                         onValueChange = { marginText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                        label = { Text("Margen a invertir (USDT)") },
+                        label = { Text(s.marginUsdtLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -228,18 +242,17 @@ fun FuturesSimulatorScreen(
                                 }
                             ) {
                                 Box(Modifier.padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                                    Text("$pct%", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ext.mutedText)
+                                    Text("$pct%", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ext.mutedText, maxLines = 1)
                                 }
                             }
                         }
                     }
 
-                    // Stop Loss & Take Profit Inputs
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = stopLossText,
                             onValueChange = { stopLossText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                            label = { Text("Stop Loss ($)", fontSize = 12.sp) },
+                            label = { Text("Stop Loss ($)", fontSize = 11.sp, maxLines = 1) },
                             placeholder = {
                                 val sug = if (side == PositionSide.LONG) markPrice * 0.97 else markPrice * 1.03
                                 Text(String.format("%.2f", sug), fontSize = 12.sp)
@@ -252,7 +265,7 @@ fun FuturesSimulatorScreen(
                         OutlinedTextField(
                             value = takeProfitText,
                             onValueChange = { takeProfitText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                            label = { Text("Take Profit ($)", fontSize = 12.sp) },
+                            label = { Text("Take Profit ($)", fontSize = 11.sp, maxLines = 1) },
                             placeholder = {
                                 val sug = if (side == PositionSide.LONG) markPrice * 1.06 else markPrice * 0.94
                                 Text(String.format("%.2f", sug), fontSize = 12.sp)
@@ -264,63 +277,66 @@ fun FuturesSimulatorScreen(
                         )
                     }
 
-                    // Order Summary
                     Surface(shape = RoundedCornerShape(10.dp), color = ext.cardElevated, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Tamaño de posición", color = ext.mutedText, fontSize = 12.sp)
-                                Text("${Formatters.formatCompactUsd(estSize)} (${selectedSymbol.removeSuffix("USDT")})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(s.positionSize, color = ext.mutedText, fontSize = 12.sp)
+                                Text("${Formatters.formatCompactUsd(estSize)} (${activeSymbol.removeSuffix("USDT")})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Precio de entrada (Mercado)", color = ext.mutedText, fontSize = 12.sp)
+                                Text(s.entryPriceMarket, color = ext.mutedText, fontSize = 12.sp)
                                 Text(Formatters.formatPrice(markPrice), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Precio de liquidación est.", color = ext.mutedText, fontSize = 12.sp)
+                                Text(s.estLiqPrice, color = ext.mutedText, fontSize = 12.sp)
                                 Text(Formatters.formatPrice(estLiq), color = ext.bear, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
                     }
 
-                    // Execute Button
                     Button(
                         onClick = {
                             val sl = stopLossText.toDoubleOrNull()
                             val tp = takeProfitText.toDoubleOrNull()
                             AdMobManager.showInterstitial(activity) {
-                                viewModel.openSimulatedPosition(selectedSymbol, side, marginVal, levInt, sl, tp)
+                                viewModel.openSimulatedPosition(activeSymbol, side, marginVal, levInt, sl, tp)
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (side == PositionSide.LONG) ext.bull else ext.bear,
                             contentColor = Color.White
                         )
                     ) {
                         Text(
-                            text = if (side == PositionSide.LONG) "Confirmar LARGO ${levInt}x" else "Confirmar CORTO ${levInt}x",
+                            text = "${if (side == PositionSide.LONG) s.confirmLong else s.confirmShort} ${levInt}x",
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
         }
 
-        // Toggle Open Positions / History
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    "Posiciones Abiertas (${uiState.openPositions.size})",
+                    "${s.openPositionsTab} (${uiState.openPositions.size})",
                     fontWeight = if (!showHistory) FontWeight.Bold else FontWeight.Medium,
                     color = if (!showHistory) MaterialTheme.colorScheme.onBackground else ext.mutedText,
+                    maxLines = 1,
                     modifier = Modifier.clickable { showHistory = false }
                 )
                 Text(
-                    "Historial (${uiState.closedTrades.size})",
+                    "${s.historyTab} (${uiState.closedTrades.size})",
                     fontWeight = if (showHistory) FontWeight.Bold else FontWeight.Medium,
                     color = if (showHistory) MaterialTheme.colorScheme.onBackground else ext.mutedText,
+                    maxLines = 1,
                     modifier = Modifier.clickable { showHistory = true }
                 )
             }
@@ -330,29 +346,18 @@ fun FuturesSimulatorScreen(
             if (uiState.openPositions.isEmpty()) {
                 item {
                     Surface(shape = RoundedCornerShape(12.dp), color = ext.cardElevated, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            "No tienes posiciones abiertas. Abre una operación simulada arriba para probar tus estrategias con Stop Loss y Take Profit.",
-                            color = ext.mutedText,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(16.dp)
-                        )
+                        Text(s.noOpenPositions, color = ext.mutedText, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
                     }
                 }
             } else {
                 items(uiState.openPositions, key = { it.id }) { pos ->
                     val livePrice = uiState.assets.find { it.symbol == pos.symbol }?.price ?: pos.entryPrice
-                    OpenPositionCard(
-                        pos = pos,
-                        markPrice = livePrice,
-                        onClose = { viewModel.closeSimulatedPosition(pos.id, "Manual") }
-                    )
+                    OpenPositionCard(pos = pos, markPrice = livePrice, onClose = { viewModel.closeSimulatedPosition(pos.id, "Manual") })
                 }
             }
         } else {
             if (uiState.closedTrades.isEmpty()) {
-                item {
-                    Text("Aún no hay operaciones cerradas.", color = ext.mutedText, fontSize = 12.sp)
-                }
+                item { Text(s.noClosedTrades, color = ext.mutedText, fontSize = 12.sp) }
             } else {
                 items(uiState.closedTrades, key = { "${it.id}_${it.closedAtMillis}" }) { trade ->
                     ClosedTradeCard(trade = trade)
@@ -371,6 +376,7 @@ private fun OpenPositionCard(
     onClose: () -> Unit
 ) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
     val pnl = pos.unrealizedPnl(markPrice)
     val roe = pos.roePercent(markPrice)
     val pnlColor = if (pnl >= 0) ext.bull else ext.bear
@@ -385,48 +391,47 @@ private fun OpenPositionCard(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.clip(RoundedCornerShape(6.dp)).background(sideColor).padding(horizontal = 8.dp, vertical = 3.dp)) {
-                        Text("${pos.side.name} ${pos.leverage}x", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text("${pos.side.name} ${pos.leverage}x", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
                     }
-                    Text(pos.symbol, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(pos.symbol, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        "${if (pnl >= 0) "+" else ""}${Formatters.formatPrice(pnl)}",
-                        color = pnlColor,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp
-                    )
-                    Text(Formatters.formatPercent(roe), color = pnlColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("${if (pnl >= 0) "+" else ""}${Formatters.formatPrice(pnl)}", color = pnlColor, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1)
+                    Text(Formatters.formatPercent(roe), color = pnlColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Text("Entrada", color = ext.mutedText, fontSize = 10.sp)
+                    Text(s.entryLabel, color = ext.mutedText, fontSize = 10.sp)
                     Text(Formatters.formatPrice(pos.entryPrice), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 }
                 Column {
-                    Text("Precio Marca", color = ext.mutedText, fontSize = 10.sp)
+                    Text(s.markPriceLabel, color = ext.mutedText, fontSize = 10.sp)
                     Text(Formatters.formatPrice(markPrice), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Liquidación", color = ext.mutedText, fontSize = 10.sp)
+                    Text(s.liquidationLabel, color = ext.mutedText, fontSize = 10.sp)
                     Text(Formatters.formatPrice(pos.liquidationPrice), color = ext.bear, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "SL: ${pos.stopLoss?.let { Formatters.formatPrice(it) } ?: "—"}  |  TP: ${pos.takeProfit?.let { Formatters.formatPrice(it) } ?: "—"}",
+                    "SL: ${pos.stopLoss?.let { Formatters.formatPrice(it) } ?: "—"} | TP: ${pos.takeProfit?.let { Formatters.formatPrice(it) } ?: "—"}",
                     color = ext.mutedText,
-                    fontSize = 11.sp
+                    fontSize = 11.sp,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Spacer(Modifier.width(8.dp))
                 OutlinedButton(
                     onClick = onClose,
                     shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                 ) {
-                    Text("Cerrar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(s.closeBtn, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -447,18 +452,14 @@ private fun ClosedTradeCard(trade: ClosedTrade) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text("${trade.symbol} · ${trade.side.name} ${trade.leverage}x", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("Cierre: ${trade.closeReason} · ${Formatters.formatPrice(trade.entryPrice)} → ${Formatters.formatPrice(trade.exitPrice)}", color = ext.mutedText, fontSize = 11.sp)
+            Column(Modifier.weight(1f)) {
+                Text("${trade.symbol} · ${trade.side.name} ${trade.leverage}x", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                Text("${trade.closeReason} · ${Formatters.formatPrice(trade.entryPrice)} → ${Formatters.formatPrice(trade.exitPrice)}", color = ext.mutedText, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    "${if (trade.realizedPnl >= 0) "+" else ""}${Formatters.formatPrice(trade.realizedPnl)}",
-                    color = pnlColor,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-                Text(Formatters.formatPercent(trade.roePct), color = pnlColor, fontSize = 11.sp)
+                Text("${if (trade.realizedPnl >= 0) "+" else ""}${Formatters.formatPrice(trade.realizedPnl)}", color = pnlColor, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                Text(Formatters.formatPercent(trade.roePct), color = pnlColor, fontSize = 11.sp, maxLines = 1)
             }
         }
     }

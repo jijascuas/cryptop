@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jijascuas.cryptop.ads.AdMobManager
@@ -29,6 +30,8 @@ import com.jijascuas.cryptop.ui.screens.MarketHubScreen
 import com.jijascuas.cryptop.ui.screens.NewsScreen
 import com.jijascuas.cryptop.ui.screens.SettingsScreen
 import com.jijascuas.cryptop.ui.theme.CrypTopTheme
+import com.jijascuas.cryptop.util.LocalAppStrings
+import com.jijascuas.cryptop.util.getAppStrings
 import com.jijascuas.cryptop.viewmodel.CrypTopViewModel
 
 private data class NavTab(
@@ -46,9 +49,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: CrypTopViewModel = viewModel()
             val uiState by viewModel.uiState.collectAsState()
+            val strings = remember(uiState.languageCode) { getAppStrings(uiState.languageCode) }
 
-            CrypTopTheme(darkTheme = uiState.isDarkTheme) {
-                CrypTopMainScaffold(viewModel = viewModel)
+            CompositionLocalProvider(LocalAppStrings provides strings) {
+                CrypTopTheme(darkTheme = uiState.isDarkTheme) {
+                    CrypTopMainScaffold(viewModel = viewModel)
+                }
             }
         }
     }
@@ -57,15 +63,16 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun CrypTopMainScaffold(viewModel: CrypTopViewModel) {
     val uiState by viewModel.uiState.collectAsState()
+    val s = LocalAppStrings.current
     var currentTab by remember { mutableStateOf("market") }
 
-    val tabs = remember {
+    val tabs = remember(s) {
         listOf(
-            NavTab("market", "Mercado", Icons.Default.CandlestickChart),
-            NavTab("derivatives", "Derivados", Icons.Default.WaterDrop),
-            NavTab("simulator", "Futuros", Icons.Default.AccountBalanceWallet),
-            NavTab("news", "Noticias", Icons.Default.Newspaper),
-            NavTab("settings", "Ajustes", Icons.Default.Settings),
+            NavTab("market", s.navMarket, Icons.Default.CandlestickChart),
+            NavTab("derivatives", s.navDerivatives, Icons.Default.WaterDrop),
+            NavTab("simulator", s.navFutures, Icons.Default.AccountBalanceWallet),
+            NavTab("news", s.navNews, Icons.Default.Newspaper),
+            NavTab("settings", s.navSettings, Icons.Default.Settings),
         )
     }
 
@@ -73,11 +80,8 @@ private fun CrypTopMainScaffold(viewModel: CrypTopViewModel) {
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             Column {
-                // Google AdMob Test Banner Ad
                 TestBannerAd()
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     tabs.forEach { tab ->
                         val selected = currentTab == tab.id
                         NavigationBarItem(
@@ -88,7 +92,10 @@ private fun CrypTopMainScaffold(viewModel: CrypTopViewModel) {
                                 Text(
                                     text = tab.label,
                                     fontSize = 10.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         )

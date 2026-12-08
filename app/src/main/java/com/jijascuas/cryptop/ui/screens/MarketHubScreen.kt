@@ -11,7 +11,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -35,22 +37,21 @@ import com.jijascuas.cryptop.ui.components.CandlestickChartCanvas
 import com.jijascuas.cryptop.ui.components.DominanceDonutChart
 import com.jijascuas.cryptop.ui.theme.LocalCrypTopColors
 import com.jijascuas.cryptop.util.Formatters
+import com.jijascuas.cryptop.util.LocalAppStrings
 import com.jijascuas.cryptop.viewmodel.CrypTopUiState
 import com.jijascuas.cryptop.viewmodel.CrypTopViewModel
 import kotlin.math.max
 
-/**
- * CoinGlass-inspired Markets + Global Dominance + Asset Detail (Order Book, Price Perf, Best Buy Zone AI Button).
- */
 @Composable
 fun MarketHubScreen(
     uiState: CrypTopUiState,
     viewModel: CrypTopViewModel
 ) {
-    var activeSubTab by remember { mutableStateOf(0) } // 0 = Activos, 1 = Dominancia & Macro, 2 = Análisis & Libro
+    var activeSubTab by remember { mutableStateOf(0) }
     var onlyFavorites by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
     val activity = LocalContext.current as? Activity
 
     Column(
@@ -58,7 +59,7 @@ fun MarketHubScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Top Sub-Navigation (like CoinGlass: Activos | Dominancia | Terminal Pro)
+        // Top Sub-Navigation (wrap-safe across all 15 languages)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -66,20 +67,27 @@ fun MarketHubScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf("Activos", "Dominancia", "Terminal Pro").forEachIndexed { index, title ->
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(s.tabAssets, s.tabDominance, s.tabTerminal).forEachIndexed { index, title ->
                     val selected = activeSubTab == index
                     Text(
                         text = title,
-                        fontSize = if (selected) 19.sp else 15.sp,
+                        fontSize = if (selected) 18.sp else 14.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         color = if (selected) MaterialTheme.colorScheme.onBackground else ext.mutedText,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clickable { activeSubTab = index }
                     )
                 }
             }
             IconButton(onClick = { viewModel.refreshAll() }) {
-                Icon(Icons.Default.Refresh, contentDescription = "Actualizar", tint = ext.mutedText)
+                Icon(Icons.Default.Refresh, contentDescription = null, tint = ext.mutedText)
             }
         }
 
@@ -91,6 +99,11 @@ fun MarketHubScreen(
                 searchQuery = searchQuery,
                 onSearchChange = { searchQuery = it },
                 onToggleAssetFav = { viewModel.toggleFavorite(it) },
+                onDeleteAsset = { viewModel.removeCoinFromWatchlist(it) },
+                onAddCoin = { sym ->
+                    viewModel.addCoinToWatchlist(sym)
+                    searchQuery = ""
+                },
                 onSelectAsset = { sym ->
                     viewModel.selectAsset(sym)
                     activeSubTab = 2
@@ -118,9 +131,15 @@ private fun AssetsListTab(
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     onToggleAssetFav: (String) -> Unit,
+    onDeleteAsset: (String) -> Unit,
+    onAddCoin: (String) -> Unit,
     onSelectAsset: (String) -> Unit
 ) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
+    val currentSymbols = remember(uiState.watchlistSymbols) { uiState.watchlistSymbols.toSet() }
+    val atMaxLimit = uiState.watchlistSymbols.size >= CrypTopViewModel.MAX_WATCHLIST_COINS
+
     val filtered = remember(uiState.assets, onlyFavorites, searchQuery) {
         uiState.assets.filter { a ->
             (!onlyFavorites || a.isFavorite) &&
@@ -128,8 +147,18 @@ private fun AssetsListTab(
         }
     }
 
+    // Dynamic Binance coins matching searchQuery that are NOT yet in watchlist
+    val addableMatches = remember(searchQuery, uiState.allAvailableSymbols, currentSymbols) {
+        val q = searchQuery.trim().uppercase()
+        if (q.isEmpty()) emptyList()
+        else uiState.allAvailableSymbols
+            .filter { (sym, base) -> !currentSymbols.contains(sym) && (base.contains(q) || sym.contains(q)) }
+            .sortedBy { (_, base) -> if (base.startsWith(q)) 0 else 1 }
+            .take(12)
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        // Filter row + search
+        // Filter row + search + counter badge (e.g., 10/20)
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -144,32 +173,54 @@ private fun AssetsListTab(
             ) {
                 Icon(
                     imageVector = if (onlyFavorites) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                    contentDescription = "Favoritos",
+                    contentDescription = null,
                     tint = if (onlyFavorites) ext.gold else ext.mutedText,
-                    modifier = Modifier.padding(10.dp).size(18.dp)
+                    modifier = Modifier.padding(11.dp).size(18.dp)
                 )
             }
 
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchChange,
-                placeholder = { Text("Buscar BTC, ETH, SOL...", fontSize = 13.sp) },
+                placeholder = {
+                    Text(
+                        s.searchPlaceholder,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(1f).height(48.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 textStyle = LocalTextStyle.current.copy(fontSize = 13.sp)
             )
+
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = if (atMaxLimit) ext.bearBg else ext.chipBg
+            ) {
+                Text(
+                    text = "${uiState.watchlistSymbols.size}/${CrypTopViewModel.MAX_WATCHLIST_COINS}",
+                    color = if (atMaxLimit) ext.bear else ext.mutedText,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+                )
+            }
         }
 
-        // Column headers (matching CoinGlass screenshot: OI / OI 24h% | Precio | 24h%)
+        // Column headers
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Activo · OI / 24h%", color = ext.mutedText, fontSize = 11.sp, modifier = Modifier.weight(1.3f))
-            Text("Precio", color = ext.mutedText, fontSize = 11.sp, modifier = Modifier.weight(1f))
-            Text("24h%", color = ext.mutedText, fontSize = 11.sp)
+            Text(s.colAssetOi, color = ext.mutedText, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1.3f))
+            Text(s.colPrice, color = ext.mutedText, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(s.col24h, color = ext.mutedText, fontSize = 11.sp, maxLines = 1)
         }
 
         LazyColumn(
@@ -177,10 +228,69 @@ private fun AssetsListTab(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // Matching addable coins from Binance when searching
+            if (addableMatches.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = if (atMaxLimit) s.maxCoinsReached else "${s.availableToAdd} (Binance)",
+                            color = if (atMaxLimit) ext.bear else ext.bull,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        addableMatches.forEach { (sym, base) ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, ext.subtleBorder, RoundedCornerShape(12.dp))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(ext.bullBg),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(base.take(3), color = ext.bull, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                                        }
+                                        Spacer(Modifier.width(10.dp))
+                                        Column {
+                                            Text(base, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                                            Text(sym, color = ext.mutedText, fontSize = 11.sp, maxLines = 1)
+                                        }
+                                    }
+                                    Button(
+                                        onClick = { onAddCoin(sym) },
+                                        enabled = !atMaxLimit,
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = ext.bull, contentColor = Color(0xFF04140D))
+                                    ) {
+                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(s.addCoin, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             items(filtered, key = { it.symbol }) { asset ->
                 AssetMarketRow(
                     asset = asset,
+                    canDelete = uiState.watchlistSymbols.size > 1,
                     onToggleFav = { onToggleAssetFav(asset.symbol) },
+                    onDelete = { onDeleteAsset(asset.symbol) },
                     onClick = { onSelectAsset(asset.symbol) }
                 )
             }
@@ -192,7 +302,9 @@ private fun AssetsListTab(
 @Composable
 private fun AssetMarketRow(
     asset: MarketAsset,
+    canDelete: Boolean,
     onToggleFav: () -> Unit,
+    onDelete: () -> Unit,
     onClick: () -> Unit
 ) {
     val ext = LocalCrypTopColors.current
@@ -211,10 +323,9 @@ private fun AssetMarketRow(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Coin badge
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
                     .background(Color(asset.colorHex).copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
@@ -223,64 +334,84 @@ private fun AssetMarketRow(
                     text = asset.baseAsset.take(3),
                     color = Color(asset.colorHex),
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 11.sp
+                    fontSize = 10.sp,
+                    maxLines = 1
                 )
             }
             Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1.25f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(asset.baseAsset, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Spacer(Modifier.width(4.dp))
+            Column(modifier = Modifier.weight(1.3f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        asset.baseAsset,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Icon(
                         imageVector = if (asset.isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
                         contentDescription = null,
                         tint = if (asset.isFavorite) ext.gold else ext.mutedText.copy(alpha = 0.5f),
-                        modifier = Modifier.size(15.dp).clickable { onToggleFav() }
+                        modifier = Modifier.size(17.dp).clickable { onToggleFav() }
                     )
+                    if (canDelete) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = null,
+                            tint = ext.bear,
+                            modifier = Modifier.size(17.dp).clickable { onDelete() }
+                        )
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = Formatters.formatCompactUsd(asset.openInterestUsd),
                         color = ext.mutedText,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        maxLines = 1
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
                         text = "${if (isOiPos) "▲" else "▼"} ${String.format("%.1f%%", kotlin.math.abs(asset.oiChange24h))}",
                         color = if (isOiPos) ext.bull else ext.bear,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
             }
 
-            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            Column(modifier = Modifier.weight(0.95f), horizontalAlignment = Alignment.End) {
                 Text(
                     text = Formatters.formatPrice(asset.price),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    fontSize = 14.sp,
+                    maxLines = 1
                 )
                 Text(
-                    text = "Fund ${String.format("%.3f%%", asset.fundingRate * 100)}",
+                    text = "${String.format("%.3f%%", asset.fundingRate * 100)}",
                     color = ext.mutedText,
-                    fontSize = 10.sp
+                    fontSize = 10.sp,
+                    maxLines = 1
                 )
             }
 
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .width(74.dp)
+                    .width(72.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (isPos) ext.bull else ext.bear)
-                    .padding(vertical = 7.dp),
+                    .padding(vertical = 7.dp, horizontal = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = Formatters.formatPercent(asset.change24h),
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
@@ -290,6 +421,7 @@ private fun AssetMarketRow(
 @Composable
 fun MarketDominanceTab(uiState: CrypTopUiState) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
     val gm = uiState.globalMarket
 
     LazyColumn(
@@ -306,7 +438,6 @@ fun MarketDominanceTab(uiState: CrypTopUiState) {
             return@LazyColumn
         }
 
-        // Global Market Cap & 24h Change Card
         item {
             val isUp = gm.marketCapChange24h >= 0
             Surface(
@@ -315,30 +446,33 @@ fun MarketDominanceTab(uiState: CrypTopUiState) {
                 modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Capitalización Global Cripto", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(s.globalMarketCap, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text(
                                 text = Formatters.formatCompactUsd(gm.totalMarketCapUsd),
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
                             )
-                            Text("Volumen 24h: ${Formatters.formatCompactUsd(gm.totalVolume24hUsd)}", color = ext.mutedText, fontSize = 12.sp)
+                            Text("${s.volume24h}: ${Formatters.formatCompactUsd(gm.totalVolume24hUsd)}", color = ext.mutedText, fontSize = 12.sp)
                         }
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = if (isUp) ext.bullBg else ext.bearBg
                         ) {
                             Text(
-                                text = "${if (isUp) "▲" else "▼"} ${Formatters.formatPercent(gm.marketCapChange24h)} (24h)",
+                                text = "${if (isUp) "▲" else "▼"} ${Formatters.formatPercent(gm.marketCapChange24h)}",
                                 color = if (isUp) ext.bull else ext.bear,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                             )
                         }
                     }
@@ -346,12 +480,12 @@ fun MarketDominanceTab(uiState: CrypTopUiState) {
                     HorizontalDivider(color = ext.subtleBorder)
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            Text("Criptomonedas activas", color = ext.mutedText, fontSize = 11.sp)
+                        Column(Modifier.weight(1f)) {
+                            Text(s.activeCryptos, color = ext.mutedText, fontSize = 11.sp, maxLines = 1)
                             Text(Formatters.formatInt(gm.activeCryptos), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("Índice Miedo y Codicia", color = ext.mutedText, fontSize = 11.sp)
+                            Text(s.fearGreed, color = ext.mutedText, fontSize = 11.sp, maxLines = 1)
                             val fgColor = when {
                                 gm.fearGreedValue >= 60 -> ext.bull
                                 gm.fearGreedValue <= 40 -> ext.bear
@@ -364,7 +498,6 @@ fun MarketDominanceTab(uiState: CrypTopUiState) {
             }
         }
 
-        // Dominance Donut Chart & Breakdown
         item {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -372,7 +505,7 @@ fun MarketDominanceTab(uiState: CrypTopUiState) {
                 modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Dominancia de Mercado Cripto", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(s.marketDominanceTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
                         DominanceDonutChart(slices = gm.dominance, sizeDp = 185.dp)
                         val btcDom = gm.dominance.firstOrNull()?.percentage ?: 55.0
@@ -382,7 +515,6 @@ fun MarketDominanceTab(uiState: CrypTopUiState) {
                         }
                     }
 
-                    // Horizontal dominance bars
                     gm.dominance.forEach { slice ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -414,6 +546,7 @@ private fun AssetTerminalProTab(
     onRunBestBuyZone: () -> Unit
 ) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
     val asset = uiState.assets.find { it.symbol == uiState.selectedSymbol } ?: uiState.assets.firstOrNull()
 
     LazyColumn(
@@ -421,21 +554,18 @@ private fun AssetTerminalProTab(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Quick Coin Selector Pills
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(uiState.assets) { item ->
-                    val selected = item.symbol == uiState.selectedSymbol
+                items(uiState.assets, key = { it.symbol }) { item ->
                     FilterChip(
-                        selected = selected,
+                        selected = item.symbol == uiState.selectedSymbol,
                         onClick = { viewModel.selectAsset(item.symbol) },
-                        label = { Text(item.baseAsset, fontWeight = FontWeight.Bold) }
+                        label = { Text(item.baseAsset, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
                     )
                 }
             }
         }
 
-        // Price Header + Best Buy Zone CTA Button
         if (asset != null) {
             item {
                 val isPos = asset.change24h >= 0
@@ -446,9 +576,9 @@ private fun AssetTerminalProTab(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column {
-                                Text("${asset.name} (${asset.symbol})", color = ext.mutedText, fontSize = 12.sp)
-                                Text(Formatters.formatPrice(asset.price), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                            Column(Modifier.weight(1f)) {
+                                Text("${asset.name} (${asset.symbol})", color = ext.mutedText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(Formatters.formatPrice(asset.price), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                             }
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
@@ -458,12 +588,13 @@ private fun AssetTerminalProTab(
                                     text = Formatters.formatPercent(asset.change24h),
                                     color = if (isPos) ext.bull else ext.bear,
                                     fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
                         }
 
-                        // Timeframe selector
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("15m", "1h", "4h", "1d", "1w").forEach { tf ->
                                 val active = uiState.selectedTimeframe == tf
@@ -477,13 +608,14 @@ private fun AssetTerminalProTab(
                                         color = if (active) MaterialTheme.colorScheme.onPrimary else ext.mutedText,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                     )
                                 }
                             }
                         }
 
-                        // Candlestick Chart (with Best Buy Zone overlay if analyzed)
                         CandlestickChartCanvas(
                             klines = uiState.selectedKlines,
                             buyZoneLow = uiState.bestBuyZoneResult?.optimalBuyLow,
@@ -491,22 +623,22 @@ private fun AssetTerminalProTab(
                             height = 200.dp
                         )
 
-                        // ONE-TAP BEST BUY ZONE MULTI-TIMEFRAME AI BUTTON
                         Button(
                             onClick = onRunBestBuyZone,
                             enabled = !uiState.isAnalyzingBuyZone,
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = ext.bull, contentColor = Color(0xFF04140D))
                         ) {
                             if (uiState.isAnalyzingBuyZone) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color(0xFF04140D))
-                                Spacer(Modifier.width(10.dp))
-                                Text("Analizando 15m · 1H · 4H · 1D · 1W + Libro...", fontWeight = FontWeight.Bold)
-                            } else {
-                                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF04140D))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Analizar Mejor Zona de Compra (IA Multi-TF)", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                Text(s.analyzingBtn, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            } else {
+                                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(s.analyzeBestBuyBtn, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -514,21 +646,14 @@ private fun AssetTerminalProTab(
             }
         }
 
-        // Best Buy Zone Analysis Result Card
         uiState.bestBuyZoneResult?.let { result ->
-            item {
-                BestBuyZoneResultCard(result = result)
-            }
+            item { BestBuyZoneResultCard(result = result) }
         }
 
-        // Order Book Depth Card
         uiState.orderBook?.let { ob ->
-            item {
-                OrderBookCard(orderBook = ob)
-            }
+            item { OrderBookCard(orderBook = ob) }
         }
 
-        // Long/Short Ratio & Price Performance Grid (matching CoinGlass screenshot 8)
         uiState.longShortMetrics?.let { ls ->
             item {
                 Surface(
@@ -539,32 +664,29 @@ private fun AssetTerminalProTab(
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("${ls.symbol.removeSuffix("USDT")} Long / Short", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Ratio Long/Short", color = ext.mutedText, fontSize = 12.sp)
+                            Text(s.longShortRatio, color = ext.mutedText, fontSize = 12.sp)
                             Text(String.format("%.4f", ls.globalRatio), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
-                        // Split bar
                         Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))) {
                             Box(Modifier.weight(ls.globalLongPct.toFloat().coerceAtLeast(1f)).fillMaxHeight().background(ext.bull))
                             Box(Modifier.weight(ls.globalShortPct.toFloat().coerceAtLeast(1f)).fillMaxHeight().background(ext.bear))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Posiciones largas ${String.format("%.2f%%", ls.globalLongPct)}", color = ext.bull, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Text("Posiciones cortas ${String.format("%.2f%%", ls.globalShortPct)}", color = ext.bear, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
-
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MetricMiniCard("Binance Cuentas", String.format("%.3f", ls.binanceAccountRatio), Modifier.weight(1f))
-                            MetricMiniCard("Ballenas Cuentas", String.format("%.3f", ls.binanceTopAccountRatio), Modifier.weight(1f))
+                            Text("${s.longPositions} ${String.format("%.2f%%", ls.globalLongPct)}", color = ext.bull, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text("${s.shortPositions} ${String.format("%.2f%%", ls.globalShortPct)}", color = ext.bear, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MetricMiniCard("Ballenas Posiciones", String.format("%.3f", ls.binanceTopPositionRatio), Modifier.weight(1f))
-                            MetricMiniCard("OKX Cuentas", String.format("%.2f", ls.okxAccountRatio), Modifier.weight(1f))
+                            MetricMiniCard("Binance", String.format("%.3f", ls.binanceAccountRatio), Modifier.weight(1f))
+                            MetricMiniCard(s.whaleAccounts, String.format("%.3f", ls.binanceTopAccountRatio), Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MetricMiniCard(s.whalePositions, String.format("%.3f", ls.binanceTopPositionRatio), Modifier.weight(1f))
+                            MetricMiniCard("OKX", String.format("%.2f", ls.okxAccountRatio), Modifier.weight(1f))
                         }
                     }
                 }
             }
 
-            // Price Performance Grid
             item {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -572,7 +694,7 @@ private fun AssetTerminalProTab(
                     modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("${ls.symbol.removeSuffix("USDT")} Rendimiento del precio", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("${ls.symbol.removeSuffix("USDT")} · ${s.pricePerformance}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         ls.performanceMap.chunked(3).forEach { row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 row.forEach { (period, pct) ->
@@ -585,13 +707,14 @@ private fun AssetTerminalProTab(
                                             Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
-                                            Text(period, color = ext.mutedText, fontSize = 11.sp)
+                                            Text(period, color = ext.mutedText, fontSize = 11.sp, maxLines = 1)
                                             Spacer(Modifier.height(4.dp))
                                             Text(
                                                 text = Formatters.formatPercent(pct),
                                                 color = if (pct >= 0) ext.bull else ext.bear,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 13.sp
+                                                fontSize = 12.sp,
+                                                maxLines = 1
                                             )
                                         }
                                     }
@@ -608,6 +731,7 @@ private fun AssetTerminalProTab(
 @Composable
 private fun BestBuyZoneResultCard(result: BestBuyZoneResult) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
     val verdictColor = when (result.verdict) {
         "COMPRA FUERTE", "ZONA DE ACUMULACIÓN" -> ext.bull
         "ESPERAR RETROCESO" -> ext.gold
@@ -623,47 +747,46 @@ private fun BestBuyZoneResultCard(result: BestBuyZoneResult) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text("MEJOR ZONA DE COMPRA · IA", color = ext.mutedText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(result.verdict, color = verdictColor, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                Column(Modifier.weight(1f)) {
+                    Text(s.bestBuyTitle, color = ext.mutedText, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(result.verdict, color = verdictColor, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 1)
                 }
                 Surface(shape = RoundedCornerShape(10.dp), color = verdictColor.copy(alpha = 0.16f)) {
                     Text(
-                        text = "Confianza ${result.confidencePct}%",
+                        text = "${s.confidence} ${result.confidencePct}%",
                         color = verdictColor,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
             }
 
-            // Highlighted Optimal Buy Range Box
             Surface(shape = RoundedCornerShape(12.dp), color = ext.bullBg, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Zona Óptima de Entrada", color = ext.bull, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(s.optimalEntryZone, color = ext.bull, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "${Formatters.formatPrice(result.optimalBuyLow)}  —  ${Formatters.formatPrice(result.optimalBuyHigh)}",
+                        text = "${Formatters.formatPrice(result.optimalBuyLow)} — ${Formatters.formatPrice(result.optimalBuyHigh)}",
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 19.sp
+                        fontSize = 18.sp
                     )
                     Text(
-                        text = "Entrada ideal: ${Formatters.formatPrice(result.idealEntry)}  ·  R/R 1:${String.format("%.1f", result.riskRewardRatio)}",
+                        text = "${s.idealEntry}: ${Formatters.formatPrice(result.idealEntry)} · R/R 1:${String.format("%.1f", result.riskRewardRatio)}",
                         color = ext.mutedText,
                         fontSize = 12.sp
                     )
                 }
             }
 
-            // SL / TP1 / TP2 Grid
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetricMiniCard("Stop Loss", Formatters.formatPrice(result.stopLoss), Modifier.weight(1f), ext.bear)
-                MetricMiniCard("Objetivo TP1", Formatters.formatPrice(result.takeProfit1), Modifier.weight(1f), ext.bull)
-                MetricMiniCard("Objetivo TP2", Formatters.formatPrice(result.takeProfit2), Modifier.weight(1f), ext.bull)
+                MetricMiniCard("TP1", Formatters.formatPrice(result.takeProfit1), Modifier.weight(1f), ext.bull)
+                MetricMiniCard("TP2", Formatters.formatPrice(result.takeProfit2), Modifier.weight(1f), ext.bull)
             }
 
-            // Multi-timeframe consensus pills
-            Text("Consenso Multi-Temporalidad", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(s.multiTfConsensus, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 result.timeframeSignals.forEach { tf ->
                     val tfColor = when (tf.trend) {
@@ -677,9 +800,9 @@ private fun BestBuyZoneResultCard(result: BestBuyZoneResult) {
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(tf.timeframe, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            Text("RSI ${tf.rsi.toInt()}", color = ext.mutedText, fontSize = 10.sp)
-                            Text(tf.trend.take(4), color = tfColor, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                            Text(tf.timeframe, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                            Text("RSI ${tf.rsi.toInt()}", color = ext.mutedText, fontSize = 10.sp, maxLines = 1)
+                            Text(tf.trend.take(4), color = tfColor, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, maxLines = 1)
                         }
                     }
                 }
@@ -699,6 +822,7 @@ private fun BestBuyZoneResultCard(result: BestBuyZoneResult) {
 @Composable
 private fun OrderBookCard(orderBook: OrderBookData) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
     val maxTotal = max(
         orderBook.bids.maxOfOrNull { it.totalUsd } ?: 1.0,
         orderBook.asks.maxOfOrNull { it.totalUsd } ?: 1.0
@@ -710,26 +834,26 @@ private fun OrderBookCard(orderBook: OrderBookData) {
         modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Libro de Órdenes (Profundidad)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(s.orderBookTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "Compra ${String.format("%.1f%%", orderBook.buyPressurePct)}",
+                    "${s.buyLabel} ${String.format("%.1f%%", orderBook.buyPressurePct)}",
                     color = if (orderBook.buyPressurePct >= 50f) ext.bull else ext.bear,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
 
-            // Buy / Sell pressure ratio bar
             Row(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))) {
                 Box(Modifier.weight(orderBook.buyPressurePct.coerceIn(5f, 95f)).fillMaxHeight().background(ext.bull))
                 Box(Modifier.weight((100f - orderBook.buyPressurePct).coerceIn(5f, 95f)).fillMaxHeight().background(ext.bear))
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                // Bids
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Compras (Bids)", color = ext.bull, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(s.bidsLabel, color = ext.bull, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     orderBook.bids.take(7).forEach { bid ->
                         val frac = (bid.totalUsd / maxTotal).toFloat().coerceIn(0.08f, 1f)
                         Box(Modifier.fillMaxWidth()) {
@@ -741,16 +865,15 @@ private fun OrderBookCard(orderBook: OrderBookData) {
                                     .background(ext.bullBg, RoundedCornerShape(3.dp))
                             )
                             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(Formatters.formatCompactUsd(bid.totalUsd), fontSize = 10.sp, color = ext.mutedText)
-                                Text(Formatters.formatPrice(bid.price), fontSize = 11.sp, color = ext.bull, fontWeight = FontWeight.SemiBold)
+                                Text(Formatters.formatCompactUsd(bid.totalUsd), fontSize = 10.sp, color = ext.mutedText, maxLines = 1)
+                                Text(Formatters.formatPrice(bid.price), fontSize = 11.sp, color = ext.bull, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
                         }
                     }
                 }
 
-                // Asks
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Ventas (Asks)", color = ext.bear, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(s.asksLabel, color = ext.bear, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     orderBook.asks.take(7).forEach { ask ->
                         val frac = (ask.totalUsd / maxTotal).toFloat().coerceIn(0.08f, 1f)
                         Box(Modifier.fillMaxWidth()) {
@@ -762,8 +885,8 @@ private fun OrderBookCard(orderBook: OrderBookData) {
                                     .background(ext.bearBg, RoundedCornerShape(3.dp))
                             )
                             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(Formatters.formatPrice(ask.price), fontSize = 11.sp, color = ext.bear, fontWeight = FontWeight.SemiBold)
-                                Text(Formatters.formatCompactUsd(ask.totalUsd), fontSize = 10.sp, color = ext.mutedText)
+                                Text(Formatters.formatPrice(ask.price), fontSize = 11.sp, color = ext.bear, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(Formatters.formatCompactUsd(ask.totalUsd), fontSize = 10.sp, color = ext.mutedText, maxLines = 1)
                             }
                         }
                     }
@@ -789,7 +912,7 @@ fun MetricMiniCard(
         Column(Modifier.padding(10.dp)) {
             Text(title, color = ext.mutedText, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text(value, color = valueColor, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+            Text(value, color = valueColor, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

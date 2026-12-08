@@ -19,8 +19,10 @@ import java.util.UUID
 
 data class CrypTopUiState(
     val isDarkTheme: Boolean = true,
-    val languageEs: Boolean = true,
+    val languageCode: String = "es",
     val isLoading: Boolean = true,
+    val watchlistSymbols: List<String> = emptyList(),
+    val allAvailableSymbols: List<Pair<String, String>> = emptyList(),
     val assets: List<MarketAsset> = emptyList(),
     val selectedSymbol: String = "BTCUSDT",
     val selectedTimeframe: String = "4h",
@@ -45,24 +47,40 @@ data class CrypTopUiState(
 
 class CrypTopViewModel(application: Application) : AndroidViewModel(application) {
 
+    companion object {
+        const val MAX_WATCHLIST_COINS = 20
+    }
+
     private val repo = CryptoRepository()
     private val prefs = application.getSharedPreferences("cryptop_prefs_v1", Context.MODE_PRIVATE)
     private val gson = Gson()
 
+    private var favorites: MutableSet<String> = loadFavorites()
     private val _uiState = MutableStateFlow(loadInitialState())
     val uiState: StateFlow<CrypTopUiState> = _uiState.asStateFlow()
 
-    private var favorites: MutableSet<String> = loadFavorites()
-
     init {
         refreshAll()
+        loadAllBinanceSymbols()
         startLiveTickerLoop()
     }
 
     private fun loadInitialState(): CrypTopUiState {
         val isDark = prefs.getBoolean("dark_theme", true)
-        val langEs = prefs.getBoolean("lang_es", true)
+        val langCode = prefs.getString("language_code", "es") ?: "es"
         val simBal = prefs.getFloat("sim_balance", 10_000f).toDouble()
+        val savedWatchlist: List<String> = try {
+            val raw = prefs.getString("watchlist_symbols", null)
+            if (raw != null) {
+                val parsed: List<String> = gson.fromJson(raw, object : TypeToken<List<String>>() {}.type)
+                if (parsed.isNotEmpty()) parsed.take(MAX_WATCHLIST_COINS) else CryptoRepository.DEFAULT_COINS.map { it.first }
+            } else {
+                CryptoRepository.DEFAULT_COINS.map { it.first }
+            }
+        } catch (_: Exception) {
+            CryptoRepository.DEFAULT_COINS.map { it.first }
+        }
+
         val openPos: List<SimulatedPosition> = try {
             val raw = prefs.getString("sim_open_positions", null)
             if (raw != null) gson.fromJson(raw, object : TypeToken<List<SimulatedPosition>>() {}.type) else emptyList()
@@ -74,7 +92,9 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
 
         return CrypTopUiState(
             isDarkTheme = isDark,
-            languageEs = langEs,
+            languageCode = langCode,
+            watchlistSymbols = savedWatchlist,
+            selectedSymbol = savedWatchlist.firstOrNull() ?: "BTCUSDT",
             simBalanceUsdt = simBal,
             openPositions = openPos,
             closedTrades = closed
@@ -86,6 +106,10 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
         return saved?.toMutableSet() ?: mutableSetOf("BTCUSDT", "ETHUSDT", "SOLUSDT")
     }
 
+    private fun saveWatchlist(list: List<String>) {
+        prefs.edit().putString("watchlist_symbols", gson.toJson(list)).apply()
+    }
+
     private fun saveSimState() {
         val s = _uiState.value
         prefs.edit()
@@ -95,14 +119,21 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
             .apply()
     }
 
+    private fun loadAllBinanceSymbols() {
+        viewModelScope.launch {
+            val all = repo.fetchAllBinanceUsdtPairs()
+            _uiState.update { it.copy(allAvailableSymbols = all) }
+        }
+    }
+
     fun toggleTheme(dark: Boolean) {
         prefs.edit().putBoolean("dark_theme", dark).apply()
         _uiState.update { it.copy(isDarkTheme = dark) }
     }
 
-    fun toggleLanguage(spanish: Boolean) {
-        prefs.edit().putBoolean("lang_es", spanish).apply()
-        _uiState.update { it.copy(languageEs = spanish) }
+    fun setLanguage(code: String) {
+        prefs.edit().putString("language_code", code).apply()
+        _uiState.update { it.copy(languageCode = code) }
     }
 
     fun toggleFavorite(symbol: String) {
@@ -110,6 +141,42 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
         prefs.edit().putStringSet("favorites", favorites).apply()
         _uiState.update { state ->
             state.copy(assets = state.assets.map { it.copy(isFavorite = favorites.contains(it.symbol)) })
+        }
+    }
+
+    fun addCoinToWatchlist(symbol: String) {
+        val current = _uiState.value.watchlistSymbols
+        if (current.size >= MAX_WATCHLIST_COINS || current.contains(symbol)) return
+        val updated = current + symbol
+        saveWatchlist(updated)
+        _uiState.update { it.copy(watchlistSymbols = updated) }
+        viewModelScope.launch {
+            val assets = repo.fetchMarketAssets(updated, favorites)
+            _uiState.update { it.copy(assets = assets) }
+        }
+    }
+
+    fun removeCoinFromWatchlist(symbol: String) {
+        val current = _uiState.value.watchlistSymbols
+        if (current.size <= 1) return
+        val updated = current.filterNot { it == symbol }
+        favorites.remove(symbol)
+        prefs.edit().putStringSet("favorites", favorites).apply()
+        saveWatchlist(updated)
+        val newSelected = if (_uiState.value.selectedSymbol == symbol) {
+            updated.firstOrNull() ?: "BTCUSDT"
+        } else {
+            _uiState.value.selectedSymbol
+        }
+        _uiState.update {
+            it.copy(
+                watchlistSymbols = updated,
+                assets = it.assets.filterNot { a -> a.symbol == symbol },
+                selectedSymbol = newSelected
+            )
+        }
+        if (newSelected != _uiState.value.selectedSymbol) {
+            loadSelectedAssetDetails(newSelected, _uiState.value.selectedTimeframe)
         }
     }
 
@@ -141,7 +208,7 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
     fun refreshAll() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            val assets = repo.fetchMarketAssets(favorites)
+            val assets = repo.fetchMarketAssets(_uiState.value.watchlistSymbols, favorites)
             _uiState.update { it.copy(assets = assets, isLoading = false) }
             evaluateSimulatorTriggers(assets)
 
@@ -197,10 +264,6 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun clearBestBuyZoneResult() {
-        _uiState.update { it.copy(bestBuyZoneResult = null) }
-    }
-
     // ===== FUTURES PAPER TRADING SIMULATOR =====
 
     fun openSimulatedPosition(
@@ -214,13 +277,13 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
         val state = _uiState.value
         val asset = state.assets.find { it.symbol == symbol } ?: return
         if (marginUsdt <= 0.0 || marginUsdt > state.simBalanceUsdt) {
-            _uiState.update { it.copy(simToastMessage = "Margen inválido o saldo insuficiente.") }
+            _uiState.update { it.copy(simToastMessage = "Margen inválido / Insufficient margin") }
             return
         }
         val entryPrice = asset.price
         val sizeUsdt = marginUsdt * leverage
         val quantity = sizeUsdt / entryPrice
-        val mmr = 0.005 // 0.5% maintenance margin
+        val mmr = 0.005
         val liqPrice = if (side == PositionSide.LONG) {
             entryPrice * (1.0 - (1.0 / leverage) + mmr)
         } else {
@@ -246,7 +309,7 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
             it.copy(
                 simBalanceUsdt = it.simBalanceUsdt - marginUsdt,
                 openPositions = listOf(pos) + it.openPositions,
-                simToastMessage = "Posición ${side.name} ${leverage}x abierta en ${symbol.removeSuffix("USDT")}"
+                simToastMessage = "${side.name} ${leverage}x · ${symbol.removeSuffix("USDT")}"
             )
         }
         saveSimState()
@@ -279,7 +342,7 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
                 simBalanceUsdt = it.simBalanceUsdt + returned,
                 openPositions = it.openPositions.filterNot { p -> p.id == positionId },
                 closedTrades = listOf(closed) + it.closedTrades,
-                simToastMessage = "Posición cerrada ($reason): ${if (pnl >= 0) "+" else ""}${String.format("%.2f", pnl)} USDT"
+                simToastMessage = "$reason: ${if (pnl >= 0) "+" else ""}${String.format("%.2f", pnl)} USDT"
             )
         }
         saveSimState()
@@ -291,7 +354,7 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
                 simBalanceUsdt = 10_000.0,
                 openPositions = emptyList(),
                 closedTrades = emptyList(),
-                simToastMessage = "Cartera virtual reiniciada a $10,000 USDT"
+                simToastMessage = "$10,000 USDT"
             )
         }
         saveSimState()
@@ -335,7 +398,7 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             while (isActive) {
                 delay(12_000L)
-                val updated = repo.fetchMarketAssets(favorites)
+                val updated = repo.fetchMarketAssets(_uiState.value.watchlistSymbols, favorites)
                 if (updated.isNotEmpty()) {
                     _uiState.update { it.copy(assets = updated) }
                     evaluateSimulatorTriggers(updated)

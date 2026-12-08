@@ -44,8 +44,39 @@ class CryptoRepository {
             Triple("AVAXUSDT", "Avalanche", 0xFFE84142L),
             Triple("LINKUSDT", "Chainlink", 0xFF2A5ADAL),
             Triple("SUIUSDT", "Sui", 0xFF4DA2FFL),
-            Triple("PAXGUSDT", "Gold (PAXG)", 0xFFEAB308L),
-            Triple("LTCUSDT", "Litecoin", 0xFFA6B0C3L),
+        )
+
+        private val KNOWN_NAMES = mapOf(
+            "BTCUSDT" to ("Bitcoin" to 0xFFF7931AL),
+            "ETHUSDT" to ("Ethereum" to 0xFF627EEAL),
+            "SOLUSDT" to ("Solana" to 0xFF14F195L),
+            "BNBUSDT" to ("BNB" to 0xFFF3BA2FL),
+            "XRPUSDT" to ("XRP" to 0xFF38BDF8L),
+            "DOGEUSDT" to ("Dogecoin" to 0xFFC2A633L),
+            "ADAUSDT" to ("Cardano" to 0xFF3B82F6L),
+            "AVAXUSDT" to ("Avalanche" to 0xFFE84142L),
+            "LINKUSDT" to ("Chainlink" to 0xFF2A5ADAL),
+            "SUIUSDT" to ("Sui" to 0xFF4DA2FFL),
+            "PAXGUSDT" to ("Gold (PAXG)" to 0xFFEAB308L),
+            "LTCUSDT" to ("Litecoin" to 0xFFA6B0C3L),
+            "DOTUSDT" to ("Polkadot" to 0xFFE6007AL),
+            "TRXUSDT" to ("TRON" to 0xFFEF0027L),
+            "PEPEUSDT" to ("Pepe" to 0xFF22C55EL),
+            "SHIBUSDT" to ("Shiba Inu" to 0xFFFF6B35L),
+            "TONUSDT" to ("Toncoin" to 0xFF0098EAL),
+            "NEARUSDT" to ("NEAR" to 0xFF00C08BL),
+            "UNIUSDT" to ("Uniswap" to 0xFFFF007AL),
+            "AAVEUSDT" to ("Aave" to 0xFFB6509EL),
+            "ARBUSDT" to ("Arbitrum" to 0xFF28A0F0L),
+            "OPUSDT" to ("Optimism" to 0xFFFF0420L),
+            "ATOMUSDT" to ("Cosmos" to 0xFF6F7390L),
+            "BCHUSDT" to ("Bitcoin Cash" to 0xFF0AC18EL),
+            "FETUSDT" to ("Fetch.ai" to 0xFF818CF8L),
+            "RENDERUSDT" to ("Render" to 0xFFEC4899L),
+        )
+
+        private val PALETTE = listOf(
+            0xFF38BDF8L, 0xFF10B981L, 0xFFF59E0BL, 0xFF8B5CF6L, 0xFFEC4899L, 0xFF14B8A6L, 0xFFF97316L
         )
     }
 
@@ -63,8 +94,31 @@ class CryptoRepository {
         }
     }
 
-    suspend fun fetchMarketAssets(favorites: Set<String>): List<MarketAsset> = withContext(Dispatchers.IO) {
-        val symbolsJson = DEFAULT_COINS.joinToString(prefix = "[", postfix = "]") { "\"${it.first}\"" }
+    suspend fun fetchAllBinanceUsdtPairs(): List<Pair<String, String>> = withContext(Dispatchers.IO) {
+        val raw = getString("$BINANCE_SPOT/exchangeInfo")
+        if (raw != null) {
+            try {
+                val arr = JsonParser.parseString(raw).asJsonObject.getAsJsonArray("symbols")
+                val list = mutableListOf<Pair<String, String>>()
+                arr.forEach { el ->
+                    val o = el.asJsonObject
+                    val status = o.get("status")?.asString
+                    val quote = o.get("quoteAsset")?.asString
+                    if (status == "TRADING" && quote == "USDT") {
+                        val sym = o.get("symbol").asString
+                        val base = o.get("baseAsset").asString
+                        list.add(sym to base)
+                    }
+                }
+                if (list.isNotEmpty()) return@withContext list
+            } catch (_: Exception) {}
+        }
+        KNOWN_NAMES.keys.map { it to it.removeSuffix("USDT") }
+    }
+
+    suspend fun fetchMarketAssets(watchlistSymbols: List<String>, favorites: Set<String>): List<MarketAsset> = withContext(Dispatchers.IO) {
+        val activeSymbols = watchlistSymbols.ifEmpty { DEFAULT_COINS.map { it.first } }
+        val symbolsJson = activeSymbols.joinToString(prefix = "[", postfix = "]") { "\"$it\"" }
         val encoded = java.net.URLEncoder.encode(symbolsJson, "UTF-8")
         val raw = getString("$BINANCE_SPOT/ticker/24hr?symbols=$encoded")
         val tickerMap = mutableMapOf<String, com.google.gson.JsonObject>()
@@ -93,7 +147,11 @@ class CryptoRepository {
             } catch (_: Exception) {}
         }
 
-        DEFAULT_COINS.mapIndexed { idx, (symbol, name, colorHex) ->
+        activeSymbols.mapIndexed { idx, symbol ->
+            val base = symbol.removeSuffix("USDT")
+            val known = KNOWN_NAMES[symbol]
+            val name = known?.first ?: base
+            val colorHex = known?.second ?: PALETTE[abs(symbol.hashCode()) % PALETTE.size]
             val obj = tickerMap[symbol]
             val price = obj?.get("lastPrice")?.asString?.toDoubleOrNull() ?: fallbackPrice(symbol)
             val change = obj?.get("priceChangePercent")?.asString?.toDoubleOrNull() ?: 0.0
@@ -109,7 +167,7 @@ class CryptoRepository {
             val oiChange = (change * 0.72) + ((idx % 3) - 1) * 0.4
             MarketAsset(
                 symbol = symbol,
-                baseAsset = symbol.removeSuffix("USDT"),
+                baseAsset = base,
                 name = name,
                 price = price,
                 change24h = change,

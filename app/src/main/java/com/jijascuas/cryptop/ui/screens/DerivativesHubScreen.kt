@@ -25,15 +25,10 @@ import com.jijascuas.cryptop.ui.components.OpenInterestChart
 import com.jijascuas.cryptop.ui.components.WhalesVsRetailChart
 import com.jijascuas.cryptop.ui.theme.LocalCrypTopColors
 import com.jijascuas.cryptop.util.Formatters
+import com.jijascuas.cryptop.util.LocalAppStrings
 import com.jijascuas.cryptop.viewmodel.CrypTopUiState
 import com.jijascuas.cryptop.viewmodel.CrypTopViewModel
 
-/**
- * CoinGlass-style Derivatives & Analytics Hub:
- * 0 = Liquidaciones (Table, Heatmap, 90d History, Top Events)
- * 1 = Open Interest & Vol/OI
- * 2 = Ballenas (Whales vs Retail L/S Ratio + Live Whale Trades)
- */
 @Composable
 fun DerivativesHubScreen(
     uiState: CrypTopUiState,
@@ -41,27 +36,28 @@ fun DerivativesHubScreen(
 ) {
     var activeTab by remember { mutableStateOf(0) }
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Sub-tabs matching CoinGlass header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf("Liquidaciones", "Open Interest", "Ballenas").forEachIndexed { idx, label ->
+            items(listOf(0 to s.tabLiquidations, 1 to s.tabOpenInterest, 2 to s.tabWhales)) { (idx, label) ->
                 val selected = activeTab == idx
                 Text(
                     text = label,
-                    fontSize = if (selected) 19.sp else 15.sp,
+                    fontSize = if (selected) 18.sp else 14.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = if (selected) MaterialTheme.colorScheme.onBackground else ext.mutedText,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier.clickable { activeTab = idx }
                 )
             }
@@ -81,6 +77,7 @@ private fun LiquidationsSubTab(
     viewModel: CrypTopViewModel
 ) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
     val liq = uiState.liquidations
     var heatmapByExchange by remember { mutableStateOf(true) }
 
@@ -89,7 +86,6 @@ private fun LiquidationsSubTab(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Asset Filter Pills (Total, BTC, ETH, SOL)
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Total", "BTC", "ETH", "SOL").forEach { filter ->
@@ -104,6 +100,8 @@ private fun LiquidationsSubTab(
                             color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                         )
                     }
@@ -120,7 +118,7 @@ private fun LiquidationsSubTab(
             return@LazyColumn
         }
 
-        // Liquidaciones Totales Table (1h, 4h, 12h, 24h)
+        // Liquidaciones Totales Table
         item {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -128,13 +126,13 @@ private fun LiquidationsSubTab(
                 modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Liquidaciones Totales", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(s.totalLiquidations, fontWeight = FontWeight.Bold, fontSize = 16.sp)
 
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                        Text("Hora", color = ext.mutedText, fontSize = 11.sp, modifier = Modifier.weight(0.65f))
-                        Text("Total", color = ext.mutedText, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                        Text("Largos", color = ext.mutedText, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                        Text("Cortos", color = ext.mutedText, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                        Text(s.colTime, color = ext.mutedText, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(0.65f))
+                        Text(s.colTotal, color = ext.mutedText, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(s.colLongs, color = ext.mutedText, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(s.colShorts, color = ext.mutedText, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
                     }
 
                     liq.intervals.forEach { row ->
@@ -147,32 +145,29 @@ private fun LiquidationsSubTab(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(row.label, color = ext.mutedText, fontSize = 13.sp, modifier = Modifier.weight(0.65f))
-                                Text(Formatters.formatCompactUsd(row.totalUsd), fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                Text(Formatters.formatCompactUsd(row.longsUsd), color = ext.bull, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                Text(Formatters.formatCompactUsd(row.shortsUsd), color = ext.bear, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                Text(row.label, color = ext.mutedText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(0.65f))
+                                Text(Formatters.formatCompactUsd(row.totalUsd), fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(Formatters.formatCompactUsd(row.longsUsd), color = ext.bull, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(Formatters.formatCompactUsd(row.shortsUsd), color = ext.bear, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
                             }
                         }
                     }
 
-                    Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "• En las últimas 24 horas, más de ${Formatters.formatInt(liq.tradersLiquidated24h)} comerciantes fueron liquidados, con un total de ${Formatters.formatCompactUsd(liq.total24hUsd)}.",
+                        text = "• 24h: ${Formatters.formatInt(liq.tradersLiquidated24h)} traders · ${Formatters.formatCompactUsd(liq.total24hUsd)}",
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 18.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "• La orden de liquidación más grande ocurrió en ${liq.largestExchange} - ${liq.largestPair} por un valor de ${Formatters.formatCompactUsd(liq.largestOrderUsd)}.",
+                        text = "• Max: ${liq.largestExchange} (${liq.largestPair}) · ${Formatters.formatCompactUsd(liq.largestOrderUsd)}",
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 18.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         }
 
-        // Mapa de Calor de Liquidaciones (Intercambios / Activo)
+        // Mapa de Calor de Liquidaciones — FIX: stacked title + full-width segmented toggle (no squeezing!)
         item {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -180,34 +175,36 @@ private fun LiquidationsSubTab(
                 modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(s.heatmap24h, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
                     Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(ext.chipBg)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text("Mapa de calor (24h)", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(ext.chipBg)
-                                .padding(3.dp)
-                        ) {
-                            listOf(true to "Intercambios", false to "Activo").forEach { (isExch, title) ->
-                                val active = heatmapByExchange == isExch
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(if (active) MaterialTheme.colorScheme.surface else Color.Transparent)
-                                        .clickable { heatmapByExchange = isExch }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                ) {
-                                    Text(
-                                        text = title,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (active) MaterialTheme.colorScheme.onSurface else ext.mutedText
-                                    )
-                                }
+                        listOf(true to s.exchanges, false to s.assetLabel).forEach { (isExch, title) ->
+                            val active = heatmapByExchange == isExch
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (active) MaterialTheme.colorScheme.surface else Color.Transparent)
+                                    .clickable { heatmapByExchange = isExch }
+                                    .padding(vertical = 8.dp, horizontal = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = title,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (active) MaterialTheme.colorScheme.onSurface else ext.mutedText,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -218,7 +215,7 @@ private fun LiquidationsSubTab(
             }
         }
 
-        // Historial de Liquidaciones (Chart)
+        // Historial de Liquidaciones
         item {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -227,20 +224,20 @@ private fun LiquidationsSubTab(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Historial de liquidaciones", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(s.liquidationHistory, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("45d", color = ext.mutedText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                     LiquidationHistoryChart(points = liq.history90d, height = 195.dp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        LegendDot(ext.bull, "Largos")
-                        LegendDot(ext.bear, "Cortos")
-                        LegendDot(MaterialTheme.colorScheme.onSurface, "Precio BTC")
+                        LegendDot(ext.bull, s.colLongs)
+                        LegendDot(ext.bear, s.colShorts)
+                        LegendDot(MaterialTheme.colorScheme.onSurface, "BTC")
                     }
                 }
             }
         }
 
-        // Top Eventos Históricos de Liquidación
+        // Top Eventos Históricos
         item {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -248,7 +245,7 @@ private fun LiquidationsSubTab(
                 modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Top eventos de liquidación", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(s.topLiqEvents, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     liq.topEvents.forEach { ev ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -267,12 +264,12 @@ private fun LiquidationsSubTab(
                             }
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1.3f)) {
-                                Text(ev.date, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(ev.date, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                                 Text(ev.description, color = ext.mutedText, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(0.8f), horizontalAlignment = Alignment.End) {
-                                Text(Formatters.formatCompactUsd(ev.amountUsd), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(Formatters.formatCompactUsd(ev.amountUsd), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                                 Spacer(Modifier.height(4.dp))
                                 LinearProgressIndicator(
                                     progress = { ev.ratio },
@@ -295,23 +292,16 @@ private fun LiquidationsSubTab(
 private fun LiquidationTreemapGrid(blocks: List<HeatmapBlock>) {
     val ext = LocalCrypTopColors.current
     if (blocks.size < 6) return
-    val top = blocks[0]
-    val row2Left = blocks[1]
-    val row2Right = blocks[2]
-    val row3Left = blocks[3]
-    val row3Mid = blocks[4]
-    val row3Right = blocks[5]
-
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        HeatmapTile(top, Modifier.fillMaxWidth().height(98.dp), 20.sp, ext.bull, ext.bear)
+        HeatmapTile(blocks[0], Modifier.fillMaxWidth().height(98.dp), 20.sp, ext.bull, ext.bear)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            HeatmapTile(row2Left, Modifier.weight(1.1f).height(88.dp), 16.sp, ext.bull, ext.bear)
-            HeatmapTile(row2Right, Modifier.weight(0.9f).height(88.dp), 16.sp, ext.bull, ext.bear)
+            HeatmapTile(blocks[1], Modifier.weight(1.1f).height(88.dp), 16.sp, ext.bull, ext.bear)
+            HeatmapTile(blocks[2], Modifier.weight(0.9f).height(88.dp), 16.sp, ext.bull, ext.bear)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            HeatmapTile(row3Left, Modifier.weight(1f).height(80.dp), 14.sp, ext.bull, ext.bear)
-            HeatmapTile(row3Mid, Modifier.weight(0.85f).height(80.dp), 13.sp, ext.bull, ext.bear)
-            HeatmapTile(row3Right, Modifier.weight(0.75f).height(80.dp), 12.sp, ext.bull, ext.bear)
+            HeatmapTile(blocks[3], Modifier.weight(1f).height(80.dp), 14.sp, ext.bull, ext.bear)
+            HeatmapTile(blocks[4], Modifier.weight(0.85f).height(80.dp), 13.sp, ext.bull, ext.bear)
+            HeatmapTile(blocks[5], Modifier.weight(0.75f).height(80.dp), 12.sp, ext.bull, ext.bear)
         }
     }
 }
@@ -333,8 +323,8 @@ private fun HeatmapTile(
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(block.label, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = titleSize, maxLines = 1)
-            Text(Formatters.formatCompactUsd(block.amountUsd), color = Color.White.copy(alpha = 0.95f), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(block.label, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = titleSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(Formatters.formatCompactUsd(block.amountUsd), color = Color.White.copy(alpha = 0.95f), fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
         }
     }
 }
@@ -345,6 +335,7 @@ private fun OpenInterestSubTab(
     viewModel: CrypTopViewModel
 ) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
     val oi = uiState.openInterest
 
     LazyColumn(
@@ -354,11 +345,11 @@ private fun OpenInterestSubTab(
     ) {
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(uiState.assets.take(6)) { asset ->
+                items(uiState.assets, key = { it.symbol }) { asset ->
                     FilterChip(
                         selected = asset.symbol == uiState.selectedSymbol,
                         onClick = { viewModel.selectAsset(asset.symbol) },
-                        label = { Text(asset.baseAsset, fontWeight = FontWeight.Bold) }
+                        label = { Text(asset.baseAsset, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
                     )
                 }
             }
@@ -373,7 +364,6 @@ private fun OpenInterestSubTab(
             return@LazyColumn
         }
 
-        // Open Interest Total Card (matching CoinGlass screenshot 12)
         item {
             val base = oi.symbol.removeSuffix("USDT")
             val isPos = oi.oiChange24hPct >= 0
@@ -383,42 +373,38 @@ private fun OpenInterestSubTab(
                 modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("$base Open Interest total", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("$base · ${s.openInterestTotal}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            Text("Valor OI", color = ext.mutedText, fontSize = 11.sp)
-                            Text(Formatters.formatCompactUsd(oi.totalOiUsd), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                        Column(Modifier.weight(1f)) {
+                            Text(s.oiValue, color = ext.mutedText, fontSize = 11.sp, maxLines = 1)
+                            Text(Formatters.formatCompactUsd(oi.totalOiUsd), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1)
                         }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Cantidad ($base)", color = ext.mutedText, fontSize = 11.sp)
-                            Text(Formatters.formatCompactNumber(oi.totalOiCoins), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${s.oiAmount} ($base)", color = ext.mutedText, fontSize = 11.sp, maxLines = 1)
+                            Text(Formatters.formatCompactNumber(oi.totalOiCoins), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("Var. 24h", color = ext.mutedText, fontSize = 11.sp)
+                        Column(Modifier.weight(0.8f), horizontalAlignment = Alignment.End) {
+                            Text(s.var24h, color = ext.mutedText, fontSize = 11.sp, maxLines = 1)
                             Text(
                                 Formatters.formatPercent(oi.oiChange24hPct),
                                 color = if (isPos) ext.bull else ext.bear,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp
+                                fontSize = 16.sp,
+                                maxLines = 1
                             )
                         }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Precio: ${Formatters.formatPrice(oi.currentPrice)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Binance OI: ${Formatters.formatCompactNumber(oi.binanceOiCoins)} $base", fontSize = 12.sp, color = ext.bull, fontWeight = FontWeight.SemiBold)
+                        Text("${s.colPrice}: ${Formatters.formatPrice(oi.currentPrice)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Binance: ${Formatters.formatCompactNumber(oi.binanceOiCoins)} $base", fontSize = 12.sp, color = ext.bull, fontWeight = FontWeight.SemiBold)
                     }
 
-                    OpenInterestChart(
-                        oiValues = oi.oiSeries.map { it.second },
-                        prices = oi.priceSeries,
-                        height = 195.dp
-                    )
+                    OpenInterestChart(oiValues = oi.oiSeries.map { it.second }, prices = oi.priceSeries, height = 195.dp)
                 }
             }
         }
 
-        // Futures Volume / OI Ratio 24h Card (matching CoinGlass screenshot 11)
         item {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -426,15 +412,11 @@ private fun OpenInterestSubTab(
                 modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Volumen de futuros / OI de 24h", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("Ratio ${String.format("%.2f", oi.futuresVolOiRatio)}", color = ext.bull, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(s.futuresVolOi, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Ratio ${String.format("%.2f", oi.futuresVolOiRatio)}", color = ext.bull, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false)
                     }
-                    OpenInterestChart(
-                        oiValues = oi.volOiSeries,
-                        prices = oi.priceSeries,
-                        height = 175.dp
-                    )
+                    OpenInterestChart(oiValues = oi.volOiSeries, prices = oi.priceSeries, height = 175.dp)
                 }
             }
         }
@@ -447,6 +429,7 @@ private fun WhaleTrackerSubTab(
     viewModel: CrypTopViewModel
 ) {
     val ext = LocalCrypTopColors.current
+    val s = LocalAppStrings.current
     val whale = uiState.whaleData
     var combinePrice by remember { mutableStateOf(true) }
 
@@ -457,11 +440,11 @@ private fun WhaleTrackerSubTab(
     ) {
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(uiState.assets.take(6)) { asset ->
+                items(uiState.assets, key = { it.symbol }) { asset ->
                     FilterChip(
                         selected = asset.symbol == uiState.selectedSymbol,
                         onClick = { viewModel.selectAsset(asset.symbol) },
-                        label = { Text(asset.baseAsset, fontWeight = FontWeight.Bold) }
+                        label = { Text(asset.baseAsset, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
                     )
                 }
             }
@@ -476,7 +459,7 @@ private fun WhaleTrackerSubTab(
             return@LazyColumn
         }
 
-        // Whales vs Retail Chart Card (matching CoinGlass screenshots 9, 10, 13)
+        // Whales vs Retail Chart Card — FIX: stacked title + full-width Split/Combine toggle (no vertical wrapping!)
         item {
             val base = whale.symbol.removeSuffix("USDT")
             Surface(
@@ -485,49 +468,62 @@ private fun WhaleTrackerSubTab(
                 modifier = Modifier.fillMaxWidth().border(1.dp, ext.subtleBorder, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column {
-                            Text("$base Ballenas vs. Minoristas", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text("Binance · 4h · Precio ${Formatters.formatPrice(whale.currentPrice)}", color = ext.mutedText, fontSize = 12.sp)
-                        }
-                        Row(
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(ext.chipBg).padding(3.dp)
-                        ) {
-                            listOf(false to "Dividir", true to "Combinar").forEach { (comb, lbl) ->
-                                val active = combinePrice == comb
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(if (active) MaterialTheme.colorScheme.surface else Color.Transparent)
-                                        .clickable { combinePrice = comb }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                ) {
-                                    Text(lbl, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
-                                }
+                    Column {
+                        Text("$base · ${s.whalesVsRetail}", fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Binance · 4h · ${Formatters.formatPrice(whale.currentPrice)}", color = ext.mutedText, fontSize = 12.sp)
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(ext.chipBg)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf(false to s.splitLabel, true to s.combineLabel).forEach { (comb, lbl) ->
+                            val active = combinePrice == comb
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (active) MaterialTheme.colorScheme.surface else Color.Transparent)
+                                    .clickable { combinePrice = comb }
+                                    .padding(vertical = 8.dp, horizontal = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = lbl,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (active) MaterialTheme.colorScheme.onSurface else ext.mutedText,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MetricMiniCard("Cuentas Ballena", String.format("%.2f", whale.latestWhaleRatio), Modifier.weight(1f), ext.whaleTeal)
-                        MetricMiniCard("Todas Cuentas", String.format("%.2f", whale.latestAllRatio), Modifier.weight(1f))
-                        MetricMiniCard("Pos. Ballena", String.format("%.2f", whale.latestWhalePositionRatio), Modifier.weight(1f), ext.bull)
+                        MetricMiniCard(s.whaleAccounts, String.format("%.2f", whale.latestWhaleRatio), Modifier.weight(1f), ext.whaleTeal)
+                        MetricMiniCard(s.allAccounts, String.format("%.2f", whale.latestAllRatio), Modifier.weight(1f))
+                        MetricMiniCard(s.whalePositions, String.format("%.2f", whale.latestWhalePositionRatio), Modifier.weight(1f), ext.bull)
                     }
 
                     WhalesVsRetailChart(points = whale.points, showCombined = combinePrice, height = 195.dp)
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        LegendDot(ext.whaleTeal, "Cuenta Ballena")
-                        LegendDot(ext.mutedText, "Minoristas")
-                        if (combinePrice) LegendDot(MaterialTheme.colorScheme.onSurface, "Precio")
+                        LegendDot(ext.whaleTeal, s.whaleAccounts)
+                        LegendDot(ext.mutedText, s.retailLabel)
+                        if (combinePrice) LegendDot(MaterialTheme.colorScheme.onSurface, s.colPrice)
                     }
                 }
             }
         }
 
-        // Live Whale Alerts Feed
         item {
-            Text("Rastreador de Órdenes Ballena (En Vivo)", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(s.whaleTrackerLive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
 
         items(whale.liveAlerts, key = { it.id }) { alert ->
@@ -547,30 +543,37 @@ private fun WhaleTrackerSubTab(
                             color = if (alert.isBuy) ext.bullBg else ext.bearBg
                         ) {
                             Text(
-                                text = if (alert.isBuy) "COMPRA" else "VENTA",
+                                text = if (alert.isBuy) s.buyBadge else s.sellBadge,
                                 color = if (alert.isBuy) ext.bull else ext.bear,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 10.sp,
+                                maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                             )
                         }
                         Spacer(Modifier.width(10.dp))
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text(
                                 text = "${Formatters.formatCompactUsd(alert.amountUsd)} · ${alert.symbol}",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${alert.exchange} · ${String.format("%.2f", alert.quantity)} ${alert.symbol}",
                                 color = ext.mutedText,
-                                fontSize = 11.sp
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
+                    Spacer(Modifier.width(8.dp))
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(Formatters.formatPrice(alert.price), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(alert.timeLabel, color = ext.mutedText, fontSize = 10.sp)
+                        Text(Formatters.formatPrice(alert.price), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
+                        Text(alert.timeLabel, color = ext.mutedText, fontSize = 10.sp, maxLines = 1)
                     }
                 }
             }
@@ -585,6 +588,6 @@ private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(color))
         Spacer(Modifier.width(5.dp))
-        Text(label, fontSize = 11.sp, color = LocalCrypTopColors.current.mutedText)
+        Text(label, fontSize = 11.sp, color = LocalCrypTopColors.current.mutedText, maxLines = 1, softWrap = false)
     }
 }
