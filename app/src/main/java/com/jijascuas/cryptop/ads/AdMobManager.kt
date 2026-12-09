@@ -25,6 +25,21 @@ object AdMobManager {
 
     private var interstitialAd: InterstitialAd? = null
     private var isLoading = false
+    private var navActionCount = 0
+    private var nextInterstitialThreshold = (15..20).random()
+
+    /**
+     * Tracks section changes and coin switches; displays a full-screen interstitial
+     * every 15 to 20 navigation actions.
+     */
+    fun trackNavigationAction(activity: Activity?) {
+        navActionCount++
+        if (navActionCount >= nextInterstitialThreshold) {
+            navActionCount = 0
+            nextInterstitialThreshold = (15..20).random()
+            showInterstitial(activity)
+        }
+    }
 
     fun preloadInterstitial(context: Context) {
         if (interstitialAd != null || isLoading) return

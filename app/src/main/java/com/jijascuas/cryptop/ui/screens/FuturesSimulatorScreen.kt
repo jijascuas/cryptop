@@ -139,6 +139,7 @@ fun FuturesSimulatorScreen(
                             selectedSymbol = item.symbol
                             stopLossText = ""
                             takeProfitText = ""
+                            AdMobManager.trackNavigationAction(activity)
                         },
                         label = { Text("${item.baseAsset} · ${Formatters.formatPrice(item.price)}", fontSize = 12.sp, maxLines = 1, softWrap = false) }
                     )

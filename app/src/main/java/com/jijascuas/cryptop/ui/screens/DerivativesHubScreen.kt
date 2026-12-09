@@ -1,5 +1,6 @@
 package com.jijascuas.cryptop.ui.screens
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,10 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jijascuas.cryptop.ads.AdMobManager
 import com.jijascuas.cryptop.data.model.HeatmapBlock
 import com.jijascuas.cryptop.ui.components.LiquidationHistoryChart
 import com.jijascuas.cryptop.ui.components.OpenInterestChart
@@ -37,6 +40,7 @@ fun DerivativesHubScreen(
     var activeTab by remember { mutableStateOf(0) }
     val ext = LocalCrypTopColors.current
     val s = LocalAppStrings.current
+    val activity = LocalContext.current as? Activity
 
     Column(
         modifier = Modifier
@@ -58,7 +62,12 @@ fun DerivativesHubScreen(
                     color = if (selected) MaterialTheme.colorScheme.onBackground else ext.mutedText,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.clickable { activeTab = idx }
+                    modifier = Modifier.clickable {
+                        if (activeTab != idx) {
+                            activeTab = idx
+                            AdMobManager.trackNavigationAction(activity)
+                        }
+                    }
                 )
             }
         }
@@ -78,6 +87,7 @@ private fun LiquidationsSubTab(
 ) {
     val ext = LocalCrypTopColors.current
     val s = LocalAppStrings.current
+    val activity = LocalContext.current as? Activity
     val liq = uiState.liquidations
     var heatmapByExchange by remember { mutableStateOf(true) }
 
@@ -87,13 +97,21 @@ private fun LiquidationsSubTab(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Total", "BTC", "ETH", "SOL").forEach { filter ->
+            val filterOptions = remember(uiState.watchlistSymbols) {
+                listOf("Total") + uiState.watchlistSymbols
+                    .map { it.removeSuffix("USDT") }
+                    .distinct()
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(filterOptions, key = { it }) { filter ->
                     val active = uiState.liquidationFilter == filter
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = if (active) MaterialTheme.colorScheme.primary else ext.chipBg,
-                        modifier = Modifier.clickable { viewModel.selectLiquidationFilter(filter) }
+                        modifier = Modifier.clickable {
+                            viewModel.selectLiquidationFilter(filter)
+                            AdMobManager.trackNavigationAction(activity)
+                        }
                     ) {
                         Text(
                             text = filter,
@@ -231,7 +249,10 @@ private fun LiquidationsSubTab(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         LegendDot(ext.bull, s.colLongs)
                         LegendDot(ext.bear, s.colShorts)
-                        LegendDot(MaterialTheme.colorScheme.onSurface, "BTC")
+                        LegendDot(
+                            MaterialTheme.colorScheme.onSurface,
+                            if (uiState.liquidationFilter == "Total") "BTC" else uiState.liquidationFilter
+                        )
                     }
                 }
             }
@@ -336,6 +357,7 @@ private fun OpenInterestSubTab(
 ) {
     val ext = LocalCrypTopColors.current
     val s = LocalAppStrings.current
+    val activity = LocalContext.current as? Activity
     val oi = uiState.openInterest
 
     LazyColumn(
@@ -348,7 +370,10 @@ private fun OpenInterestSubTab(
                 items(uiState.assets, key = { it.symbol }) { asset ->
                     FilterChip(
                         selected = asset.symbol == uiState.selectedSymbol,
-                        onClick = { viewModel.selectAsset(asset.symbol) },
+                        onClick = {
+                            viewModel.selectAsset(asset.symbol)
+                            AdMobManager.trackNavigationAction(activity)
+                        },
                         label = { Text(asset.baseAsset, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
                     )
                 }
@@ -430,6 +455,7 @@ private fun WhaleTrackerSubTab(
 ) {
     val ext = LocalCrypTopColors.current
     val s = LocalAppStrings.current
+    val activity = LocalContext.current as? Activity
     val whale = uiState.whaleData
     var combinePrice by remember { mutableStateOf(true) }
 
@@ -443,7 +469,10 @@ private fun WhaleTrackerSubTab(
                 items(uiState.assets, key = { it.symbol }) { asset ->
                     FilterChip(
                         selected = asset.symbol == uiState.selectedSymbol,
-                        onClick = { viewModel.selectAsset(asset.symbol) },
+                        onClick = {
+                            viewModel.selectAsset(asset.symbol)
+                            AdMobManager.trackNavigationAction(activity)
+                        },
                         label = { Text(asset.baseAsset, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
                     )
                 }

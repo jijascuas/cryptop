@@ -1,17 +1,20 @@
 package com.jijascuas.cryptop.util
 
 import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
 
 object Formatters {
     private val usLocale = Locale.US
+    private val usSymbols = DecimalFormatSymbols(usLocale)
 
     fun formatPrice(price: Double): String {
         if (price.isNaN() || price.isInfinite() || price == 0.0) return "$0.00"
         return when {
-            price >= 1000.0 -> "$" + DecimalFormat("#,##0.00").format(price)
+            price >= 1000.0 -> "$" + DecimalFormat("#,##0.00", usSymbols).format(price)
+            price >= 10.0 -> "$" + String.format(usLocale, "%.2f", price)
             price >= 1.0 -> "$" + String.format(usLocale, "%.3f", price)
             price >= 0.01 -> "$" + String.format(usLocale, "%.4f", price)
             else -> "$" + String.format(usLocale, "%.6f", price)

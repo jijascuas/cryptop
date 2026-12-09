@@ -69,11 +69,22 @@ fun NewsScreen(
             }
         }
 
+        if (uiState.isTranslatingNews) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(2.dp))
+        }
+
         if (feed == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
             return
+        }
+
+        val allCategory = feed.categories.firstOrNull() ?: "Todas"
+        val activeCategory = if (uiState.selectedNewsCategory in feed.categories) {
+            uiState.selectedNewsCategory
+        } else {
+            allCategory
         }
 
         LazyRow(
@@ -82,17 +93,17 @@ fun NewsScreen(
         ) {
             items(feed.categories) { cat ->
                 FilterChip(
-                    selected = uiState.selectedNewsCategory == cat,
+                    selected = activeCategory == cat,
                     onClick = { viewModel.selectNewsCategory(cat) },
                     label = { Text(cat, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false) }
                 )
             }
         }
 
-        val visibleArticles = if (uiState.selectedNewsCategory == "Todas") {
+        val visibleArticles = if (activeCategory == allCategory) {
             feed.articles
         } else {
-            feed.articles.filter { it.category.equals(uiState.selectedNewsCategory, ignoreCase = true) }
+            feed.articles.filter { it.category.equals(activeCategory, ignoreCase = true) }
         }
 
         LazyColumn(

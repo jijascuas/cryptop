@@ -169,6 +169,7 @@ data class TimeframeSignal(
 
 data class BestBuyZoneResult(
     val symbol: String,
+    val isSellZone: Boolean = false,
     val currentPrice: Double,
     val optimalBuyLow: Double,
     val optimalBuyHigh: Double,

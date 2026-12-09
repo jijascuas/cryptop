@@ -32,6 +32,7 @@ fun CandlestickChartCanvas(
     klines: List<Kline>,
     buyZoneLow: Double? = null,
     buyZoneHigh: Double? = null,
+    isSellZone: Boolean = false,
     height: Dp = 210.dp,
     modifier: Modifier = Modifier
 ) {
@@ -58,18 +59,19 @@ fun CandlestickChartCanvas(
             return size.height * (1f - norm)
         }
 
-        // Optional Best Buy Zone shaded band
+        // Optional Best Buy / Sell Zone shaded band
         if (buyZoneLow != null && buyZoneHigh != null) {
+            val zoneColor = if (isSellZone) ext.bear else ext.bull
             val yTop = yForPrice(buyZoneHigh)
             val yBottom = yForPrice(buyZoneLow)
             drawRect(
-                color = ext.bull.copy(alpha = 0.16f),
+                color = zoneColor.copy(alpha = 0.16f),
                 topLeft = Offset(0f, yTop),
                 size = Size(size.width, max(yBottom - yTop, 6f))
             )
             val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
-            drawLine(ext.bull, Offset(0f, yTop), Offset(size.width, yTop), strokeWidth = 2f, pathEffect = dash)
-            drawLine(ext.bull, Offset(0f, yBottom), Offset(size.width, yBottom), strokeWidth = 2f, pathEffect = dash)
+            drawLine(zoneColor, Offset(0f, yTop), Offset(size.width, yTop), strokeWidth = 2f, pathEffect = dash)
+            drawLine(zoneColor, Offset(0f, yBottom), Offset(size.width, yBottom), strokeWidth = 2f, pathEffect = dash)
         }
 
         val stepX = size.width / klines.size.toFloat()

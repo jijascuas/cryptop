@@ -10,13 +10,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.TrendingDown
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,8 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,7 +87,12 @@ fun MarketHubScreen(
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable { activeSubTab = index }
+                        modifier = Modifier.clickable {
+                            if (activeSubTab != index) {
+                                activeSubTab = index
+                                AdMobManager.trackNavigationAction(activity)
+                            }
+                        }
                     )
                 }
             }
@@ -107,15 +117,25 @@ fun MarketHubScreen(
                 onSelectAsset = { sym ->
                     viewModel.selectAsset(sym)
                     activeSubTab = 2
+                    AdMobManager.trackNavigationAction(activity)
                 }
             )
             1 -> MarketDominanceTab(uiState = uiState)
             2 -> AssetTerminalProTab(
                 uiState = uiState,
                 viewModel = viewModel,
+                onSelectCoin = { sym ->
+                    viewModel.selectAsset(sym)
+                    AdMobManager.trackNavigationAction(activity)
+                },
                 onRunBestBuyZone = {
                     AdMobManager.showInterstitial(activity) {
                         viewModel.runBestBuyZoneAnalysis(uiState.selectedSymbol)
+                    }
+                },
+                onRunBestSellZone = {
+                    AdMobManager.showInterstitial(activity) {
+                        viewModel.runBestSellZoneAnalysis(uiState.selectedSymbol)
                     }
                 }
             )
@@ -179,23 +199,56 @@ private fun AssetsListTab(
                 )
             }
 
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChange,
-                placeholder = {
-                    Text(
-                        s.searchPlaceholder,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                singleLine = true,
+            Surface(
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                textStyle = LocalTextStyle.current.copy(fontSize = 13.sp)
-            )
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .border(1.dp, ext.subtleBorder, RoundedCornerShape(12.dp))
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = ext.mutedText,
+                        modifier = Modifier.align(Alignment.CenterStart).size(18.dp)
+                    )
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchChange,
+                        singleLine = true,
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        textStyle = TextStyle(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        decorationBox = { innerTextField ->
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (searchQuery.isEmpty()) {
+                                    Text(
+                                        text = s.searchPlaceholder,
+                                        color = ext.mutedText,
+                                        fontSize = 13.sp,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
+                    )
+                }
+            }
 
             Surface(
                 shape = RoundedCornerShape(10.dp),
@@ -339,7 +392,7 @@ private fun AssetMarketRow(
                 )
             }
             Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1.3f)) {
+            Column(modifier = Modifier.weight(1.15f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         asset.baseAsset,
@@ -381,12 +434,14 @@ private fun AssetMarketRow(
                 }
             }
 
-            Column(modifier = Modifier.weight(0.95f), horizontalAlignment = Alignment.End) {
+            Column(modifier = Modifier.weight(1.1f), horizontalAlignment = Alignment.End) {
                 Text(
                     text = Formatters.formatPrice(asset.price),
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${String.format("%.3f%%", asset.fundingRate * 100)}",
@@ -543,7 +598,9 @@ fun MarketDominanceTab(uiState: CrypTopUiState) {
 private fun AssetTerminalProTab(
     uiState: CrypTopUiState,
     viewModel: CrypTopViewModel,
-    onRunBestBuyZone: () -> Unit
+    onSelectCoin: (String) -> Unit,
+    onRunBestBuyZone: () -> Unit,
+    onRunBestSellZone: () -> Unit
 ) {
     val ext = LocalCrypTopColors.current
     val s = LocalAppStrings.current
@@ -559,7 +616,7 @@ private fun AssetTerminalProTab(
                 items(uiState.assets, key = { it.symbol }) { item ->
                     FilterChip(
                         selected = item.symbol == uiState.selectedSymbol,
-                        onClick = { viewModel.selectAsset(item.symbol) },
+                        onClick = { onSelectCoin(item.symbol) },
                         label = { Text(item.baseAsset, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
                     )
                 }
@@ -620,25 +677,45 @@ private fun AssetTerminalProTab(
                             klines = uiState.selectedKlines,
                             buyZoneLow = uiState.bestBuyZoneResult?.optimalBuyLow,
                             buyZoneHigh = uiState.bestBuyZoneResult?.optimalBuyHigh,
+                            isSellZone = uiState.bestBuyZoneResult?.isSellZone == true,
                             height = 200.dp
                         )
 
-                        Button(
-                            onClick = onRunBestBuyZone,
-                            enabled = !uiState.isAnalyzingBuyZone,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = ext.bull, contentColor = Color(0xFF04140D))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (uiState.isAnalyzingBuyZone) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF04140D))
-                                Spacer(Modifier.width(8.dp))
-                                Text(s.analyzingBtn, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            } else {
-                                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(s.analyzeBestBuyBtn, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Button(
+                                onClick = onRunBestBuyZone,
+                                enabled = !uiState.isAnalyzingBuyZone,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ext.bull, contentColor = Color(0xFF04140D))
+                            ) {
+                                if (uiState.isAnalyzingBuyZone) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color(0xFF04140D))
+                                } else {
+                                    Icon(Icons.Default.TrendingUp, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(s.analyzeBestBuyBtn, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            Button(
+                                onClick = onRunBestSellZone,
+                                enabled = !uiState.isAnalyzingBuyZone,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ext.bear, contentColor = Color.White)
+                            ) {
+                                if (uiState.isAnalyzingBuyZone) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
+                                } else {
+                                    Icon(Icons.Default.TrendingDown, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(s.analyzeBestSellBtn, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                     }
@@ -732,10 +809,12 @@ private fun AssetTerminalProTab(
 private fun BestBuyZoneResultCard(result: BestBuyZoneResult) {
     val ext = LocalCrypTopColors.current
     val s = LocalAppStrings.current
-    val verdictColor = when (result.verdict) {
-        "COMPRA FUERTE", "ZONA DE ACUMULACIÓN" -> ext.bull
-        "ESPERAR RETROCESO" -> ext.gold
-        else -> ext.bear
+    val accent = if (result.isSellZone) ext.bear else ext.bull
+    val accentBg = if (result.isSellZone) ext.bearBg else ext.bullBg
+    val verdictColor = when {
+        result.isSellZone && (result.verdict == "VENTA FUERTE" || result.verdict == "ZONA DE DISTRIBUCIÓN") -> ext.bear
+        !result.isSellZone && (result.verdict == "COMPRA FUERTE" || result.verdict == "ZONA DE ACUMULACIÓN") -> ext.bull
+        else -> ext.gold
     }
 
     Surface(
@@ -748,7 +827,7 @@ private fun BestBuyZoneResultCard(result: BestBuyZoneResult) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(s.bestBuyTitle, color = ext.mutedText, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (result.isSellZone) s.bestSellTitle else s.bestBuyTitle, color = ext.mutedText, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(result.verdict, color = verdictColor, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 1)
                 }
                 Surface(shape = RoundedCornerShape(10.dp), color = verdictColor.copy(alpha = 0.16f)) {
@@ -764,9 +843,9 @@ private fun BestBuyZoneResultCard(result: BestBuyZoneResult) {
                 }
             }
 
-            Surface(shape = RoundedCornerShape(12.dp), color = ext.bullBg, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(12.dp), color = accentBg, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(s.optimalEntryZone, color = ext.bull, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(if (result.isSellZone) s.optimalSellZone else s.optimalEntryZone, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text(
                         text = "${Formatters.formatPrice(result.optimalBuyLow)} — ${Formatters.formatPrice(result.optimalBuyHigh)}",
                         fontWeight = FontWeight.ExtraBold,

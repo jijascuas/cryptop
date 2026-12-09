@@ -5,13 +5,17 @@ import com.google.gson.JsonParser
 import com.jijascuas.cryptop.data.model.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.max
@@ -28,6 +32,7 @@ class CryptoRepository {
 
     companion object {
         private const val BINANCE_SPOT = "https://api.binance.com/api/v3"
+        private const val BINANCE_SPOT_FALLBACK = "https://data-api.binance.vision/api/v3"
         private const val BINANCE_FUTURES = "https://fapi.binance.com"
         private const val COINGECKO_GLOBAL = "https://api.coingecko.com/api/v3/global"
         private const val FEAR_GREED_URL = "https://api.alternative.me/fng/?limit=1"
@@ -94,8 +99,12 @@ class CryptoRepository {
         }
     }
 
+    private fun getBinanceSpotString(path: String): String? {
+        return getString("$BINANCE_SPOT$path") ?: getString("$BINANCE_SPOT_FALLBACK$path")
+    }
+
     suspend fun fetchAllBinanceUsdtPairs(): List<Pair<String, String>> = withContext(Dispatchers.IO) {
-        val raw = getString("$BINANCE_SPOT/exchangeInfo")
+        val raw = getBinanceSpotString("/exchangeInfo")
         if (raw != null) {
             try {
                 val arr = JsonParser.parseString(raw).asJsonObject.getAsJsonArray("symbols")
@@ -116,11 +125,16 @@ class CryptoRepository {
         KNOWN_NAMES.keys.map { it to it.removeSuffix("USDT") }
     }
 
-    suspend fun fetchMarketAssets(watchlistSymbols: List<String>, favorites: Set<String>): List<MarketAsset> = withContext(Dispatchers.IO) {
+    suspend fun fetchMarketAssets(
+        watchlistSymbols: List<String>,
+        favorites: Set<String>,
+        previousAssets: List<MarketAsset> = emptyList()
+    ): List<MarketAsset> = withContext(Dispatchers.IO) {
         val activeSymbols = watchlistSymbols.ifEmpty { DEFAULT_COINS.map { it.first } }
-        val symbolsJson = activeSymbols.joinToString(prefix = "[", postfix = "]") { "\"$it\"" }
+        val prevMap = previousAssets.associateBy { it.symbol }
+        val symbolsJson = activeSymbols.joinToString(separator = ",", prefix = "[", postfix = "]") { "\"$it\"" }
         val encoded = java.net.URLEncoder.encode(symbolsJson, "UTF-8")
-        val raw = getString("$BINANCE_SPOT/ticker/24hr?symbols=$encoded")
+        val raw = getBinanceSpotString("/ticker/24hr?symbols=$encoded")
         val tickerMap = mutableMapOf<String, com.google.gson.JsonObject>()
         if (raw != null) {
             try {
@@ -130,6 +144,28 @@ class CryptoRepository {
                     tickerMap[obj.get("symbol").asString] = obj
                 }
             } catch (_: Exception) {}
+        }
+
+        // Fallback: if batch query failed (e.g., one invalid/delisted symbol in watchlist), fetch individually
+        if (tickerMap.isEmpty()) {
+            coroutineScope {
+                activeSymbols.map { sym ->
+                    async {
+                        val singleRaw = getBinanceSpotString("/ticker/24hr?symbol=$sym")
+                        if (singleRaw != null) {
+                            try {
+                                sym to JsonParser.parseString(singleRaw).asJsonObject
+                            } catch (_: Exception) {
+                                null
+                            }
+                        } else {
+                            null
+                        }
+                    }
+                }.forEach { deferred ->
+                    deferred.await()?.let { (sym, obj) -> tickerMap[sym] = obj }
+                }
+            }
         }
 
         // Fetch funding rates in bulk from Binance Futures premiumIndex
@@ -153,11 +189,22 @@ class CryptoRepository {
             val name = known?.first ?: base
             val colorHex = known?.second ?: PALETTE[abs(symbol.hashCode()) % PALETTE.size]
             val obj = tickerMap[symbol]
-            val price = obj?.get("lastPrice")?.asString?.toDoubleOrNull() ?: fallbackPrice(symbol)
-            val change = obj?.get("priceChangePercent")?.asString?.toDoubleOrNull() ?: 0.0
-            val high = obj?.get("highPrice")?.asString?.toDoubleOrNull() ?: price * 1.02
-            val low = obj?.get("lowPrice")?.asString?.toDoubleOrNull() ?: price * 0.98
-            val vol = obj?.get("quoteVolume")?.asString?.toDoubleOrNull() ?: (1_000_000_000.0 / (idx + 1))
+            val prev = prevMap[symbol]
+            val price = obj?.get("lastPrice")?.asString?.toDoubleOrNull()
+                ?: prev?.price
+                ?: fallbackPrice(symbol)
+            val change = obj?.get("priceChangePercent")?.asString?.toDoubleOrNull()
+                ?: prev?.change24h
+                ?: 0.0
+            val high = obj?.get("highPrice")?.asString?.toDoubleOrNull()
+                ?: prev?.high24h
+                ?: (price * 1.02)
+            val low = obj?.get("lowPrice")?.asString?.toDoubleOrNull()
+                ?: prev?.low24h
+                ?: (price * 0.98)
+            val vol = obj?.get("quoteVolume")?.asString?.toDoubleOrNull()
+                ?: prev?.volume24h
+                ?: (1_000_000_000.0 / (idx + 1))
             val estOi = vol * when (symbol) {
                 "BTCUSDT" -> 1.85
                 "ETHUSDT" -> 1.45
@@ -185,7 +232,7 @@ class CryptoRepository {
 
     suspend fun fetchKlines(symbol: String, interval: String = "4h", limit: Int = 80): List<Kline> =
         withContext(Dispatchers.IO) {
-            val raw = getString("$BINANCE_SPOT/klines?symbol=$symbol&interval=$interval&limit=$limit")
+            val raw = getBinanceSpotString("/klines?symbol=$symbol&interval=$interval&limit=$limit")
             if (raw != null) {
                 try {
                     val arr = JsonParser.parseString(raw).asJsonArray
@@ -206,7 +253,7 @@ class CryptoRepository {
         }
 
     suspend fun fetchOrderBook(symbol: String, limit: Int = 20): OrderBookData = withContext(Dispatchers.IO) {
-        val raw = getString("$BINANCE_SPOT/depth?symbol=$symbol&limit=$limit")
+        val raw = getBinanceSpotString("/depth?symbol=$symbol&limit=$limit")
         val bids = mutableListOf<OrderBookEntry>()
         val asks = mutableListOf<OrderBookEntry>()
         if (raw != null) {
@@ -537,17 +584,29 @@ class CryptoRepository {
     suspend fun fetchLiquidationDashboard(assetFilter: String, assets: List<MarketAsset>): LiquidationDashboardData =
         withContext(Dispatchers.IO) {
             val btc = assets.find { it.symbol == "BTCUSDT" }
-            val btcPrice = btc?.price ?: 68_000.0
-            val volatilityFactor = max(0.75, minOf(3.2, abs(btc?.change24h ?: 2.1) * 0.45 + 0.8))
-            val scale = when (assetFilter) {
+            val isTotal = assetFilter.equals("Total", ignoreCase = true)
+            val targetAsset = if (isTotal) btc else assets.find { it.baseAsset.equals(assetFilter, ignoreCase = true) }
+            val refChange = targetAsset?.change24h ?: btc?.change24h ?: 2.1
+            val volatilityFactor = max(0.75, minOf(3.2, abs(refChange) * 0.45 + 0.8))
+
+            val totalWatchlistVol = assets.sumOf { it.volume24h }.coerceAtLeast(1.0)
+            val scale = when (assetFilter.uppercase(Locale.US)) {
+                "TOTAL" -> 1.0
                 "BTC" -> 0.42
                 "ETH" -> 0.24
                 "SOL" -> 0.12
-                else -> 1.0
+                else -> {
+                    val assetVol = targetAsset?.volume24h ?: 0.0
+                    if (assetVol > 0.0) {
+                        ((assetVol / totalWatchlistVol) * 0.85).coerceIn(0.008, 0.14)
+                    } else {
+                        0.03
+                    }
+                }
             }
 
             val total24h = 266_530_000.0 * volatilityFactor * scale
-            val longBias = if ((btc?.change24h ?: 0.0) < 0) 0.61 else 0.44
+            val longBias = if (refChange < 0) 0.61 else 0.44
 
             fun makeRow(label: String, fraction: Double, biasOffset: Double): LiquidationIntervalRow {
                 val tot = total24h * fraction
@@ -582,7 +641,8 @@ class CryptoRepository {
                 HeatmapBlock("Otros", "Altcoins", total24h * 0.04, true, 0.04f),
             )
 
-            val klines = fetchKlines("BTCUSDT", "1d", 45)
+            val klineSymbol = if (isTotal) "BTCUSDT" else "${assetFilter.uppercase(Locale.US)}USDT"
+            val klines = fetchKlines(klineSymbol, "1d", 45).ifEmpty { fetchKlines("BTCUSDT", "1d", 45) }
             val sdf = SimpleDateFormat("MM-dd", Locale.US)
             val history = klines.mapIndexed { idx, k ->
                 val dayMove = abs(k.close - k.open) / max(k.open, 1.0)
@@ -648,6 +708,32 @@ class CryptoRepository {
             )
         }
 
+    suspend fun runMultiTimeframeBestSellAnalysis(symbol: String, fundingRate: Double): BestBuyZoneResult =
+        coroutineScope {
+            val tf15m = async { fetchKlines(symbol, "15m", 60) }
+            val tf1h = async { fetchKlines(symbol, "1h", 60) }
+            val tf4h = async { fetchKlines(symbol, "4h", 60) }
+            val tf1d = async { fetchKlines(symbol, "1d", 60) }
+            val tf1w = async { fetchKlines(symbol, "1w", 40) }
+            val ob = async { fetchOrderBook(symbol, 25) }
+            val ls = async { fetchLongShortMetrics(symbol) }
+
+            val map = mapOf(
+                "15m" to tf15m.await(),
+                "1h" to tf1h.await(),
+                "4h" to tf4h.await(),
+                "1d" to tf1d.await(),
+                "1w" to tf1w.await()
+            )
+            com.jijascuas.cryptop.domain.BestBuyZoneAnalyzer.analyzeSell(
+                symbol = symbol,
+                klinesByTimeframe = map,
+                orderBook = ob.await(),
+                whaleLongShortRatio = ls.await().binanceTopAccountRatio,
+                fundingRate = fundingRate
+            )
+        }
+
     suspend fun fetchNewsFeed(): NewsFeedData = withContext(Dispatchers.IO) {
         val raw = getString(GITHUB_NEWS_URL)
         if (raw != null) {
@@ -675,6 +761,92 @@ class CryptoRepository {
             )
         )
     }
+
+    private val newsTranslationCache = ConcurrentHashMap<String, NewsFeedData>()
+
+    private fun mapGoogleTranslateLang(languageCode: String): String = when (languageCode.lowercase(Locale.US)) {
+        "zh" -> "zh-CN"
+        else -> languageCode.lowercase(Locale.US)
+    }
+
+    private fun translateText(text: String, targetLang: String): String {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return text
+        return try {
+            val encoded = java.net.URLEncoder.encode(trimmed, "UTF-8")
+            val url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=$targetLang&dt=t&q=$encoded"
+            val raw = getString(url) ?: return text
+            val root = JsonParser.parseString(raw).asJsonArray
+            val segments = root.get(0).asJsonArray
+            val sb = StringBuilder()
+            segments.forEach { segEl ->
+                val seg = segEl.asJsonArray
+                if (seg.size() > 0 && !seg.get(0).isJsonNull) {
+                    sb.append(seg.get(0).asString)
+                }
+            }
+            sb.toString().ifBlank { text }
+        } catch (_: Exception) {
+            text
+        }
+    }
+
+    suspend fun translateNewsFeed(feed: NewsFeedData, languageCode: String): NewsFeedData =
+        withContext(Dispatchers.IO) {
+            val tl = mapGoogleTranslateLang(languageCode)
+            val cacheKey = "${feed.updatedAt}|${feed.articles.size}|$tl"
+            newsTranslationCache[cacheKey]?.let { return@withContext it }
+
+            val semaphore = Semaphore(6)
+            val memo = ConcurrentHashMap<String, String>()
+
+            suspend fun tr(text: String): String {
+                val key = text.trim()
+                if (key.isEmpty()) return text
+                memo[key]?.let { return it }
+                val translated = semaphore.withPermit { translateText(key, tl) }
+                memo[key] = translated
+                return translated
+            }
+
+            val translated = coroutineScope {
+                val briefDef = async { tr(feed.dailyBrief) }
+                val moodDef = async { tr(feed.marketMood) }
+                val catsDef = feed.categories.map { cat ->
+                    async { cat to tr(cat) }
+                }
+
+                val catMap = catsDef.awaitAll().toMap()
+                val translatedCategories = feed.categories.map { catMap[it] ?: it }
+
+                val translatedArticles = feed.articles.map { article ->
+                    async {
+                        val titleDef = async { tr(article.title) }
+                        val summaryDef = async { tr(article.summary) }
+                        val impactDef = async { tr(article.impact) }
+                        val timeDef = async { tr(article.publishedAt) }
+                        val catTranslated = catMap[article.category] ?: tr(article.category)
+                        article.copy(
+                            title = titleDef.await(),
+                            summary = summaryDef.await(),
+                            category = catTranslated,
+                            impact = impactDef.await(),
+                            publishedAt = timeDef.await()
+                        )
+                    }
+                }.awaitAll()
+
+                feed.copy(
+                    dailyBrief = briefDef.await(),
+                    marketMood = moodDef.await(),
+                    categories = translatedCategories,
+                    articles = translatedArticles
+                )
+            }
+
+            newsTranslationCache[cacheKey] = translated
+            translated
+        }
 
     private fun fallbackPrice(symbol: String): Double = when (symbol) {
         "BTCUSDT" -> 68500.0

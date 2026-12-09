@@ -35,6 +35,7 @@ data class CrypTopUiState(
     val openInterest: OpenInterestSnapshot? = null,
     val whaleData: WhaleTrackerData? = null,
     val newsFeed: NewsFeedData? = null,
+    val isTranslatingNews: Boolean = false,
     val selectedNewsCategory: String = "Todas",
     val bestBuyZoneResult: BestBuyZoneResult? = null,
     val isAnalyzingBuyZone: Boolean = false,
@@ -56,6 +57,7 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
     private val gson = Gson()
 
     private var favorites: MutableSet<String> = loadFavorites()
+    private var rawNewsFeed: NewsFeedData? = null
     private val _uiState = MutableStateFlow(loadInitialState())
     val uiState: StateFlow<CrypTopUiState> = _uiState.asStateFlow()
 
@@ -134,6 +136,18 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
     fun setLanguage(code: String) {
         prefs.edit().putString("language_code", code).apply()
         _uiState.update { it.copy(languageCode = code) }
+        val baseFeed = rawNewsFeed ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isTranslatingNews = true) }
+            val translated = repo.translateNewsFeed(baseFeed, code)
+            _uiState.update {
+                it.copy(
+                    newsFeed = translated,
+                    selectedNewsCategory = translated.categories.firstOrNull() ?: it.selectedNewsCategory,
+                    isTranslatingNews = false
+                )
+            }
+        }
     }
 
     fun toggleFavorite(symbol: String) {
@@ -151,7 +165,7 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
         saveWatchlist(updated)
         _uiState.update { it.copy(watchlistSymbols = updated) }
         viewModelScope.launch {
-            val assets = repo.fetchMarketAssets(updated, favorites)
+            val assets = repo.fetchMarketAssets(updated, favorites, _uiState.value.assets)
             _uiState.update { it.copy(assets = assets) }
         }
     }
@@ -168,12 +182,19 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
         } else {
             _uiState.value.selectedSymbol
         }
+        val removedBase = symbol.removeSuffix("USDT")
+        val resetLiqFilter = _uiState.value.liquidationFilter.equals(removedBase, ignoreCase = true)
+        val newLiqFilter = if (resetLiqFilter) "Total" else _uiState.value.liquidationFilter
         _uiState.update {
             it.copy(
                 watchlistSymbols = updated,
                 assets = it.assets.filterNot { a -> a.symbol == symbol },
-                selectedSymbol = newSelected
+                selectedSymbol = newSelected,
+                liquidationFilter = newLiqFilter
             )
+        }
+        if (resetLiqFilter) {
+            selectLiquidationFilter("Total")
         }
         if (newSelected != _uiState.value.selectedSymbol) {
             loadSelectedAssetDetails(newSelected, _uiState.value.selectedTimeframe)
@@ -208,7 +229,7 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
     fun refreshAll() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            val assets = repo.fetchMarketAssets(_uiState.value.watchlistSymbols, favorites)
+            val assets = repo.fetchMarketAssets(_uiState.value.watchlistSymbols, favorites, _uiState.value.assets)
             _uiState.update { it.copy(assets = assets, isLoading = false) }
             evaluateSimulatorTriggers(assets)
 
@@ -223,8 +244,18 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
                 _uiState.update { it.copy(liquidations = liq) }
             }
             launch {
-                val news = repo.fetchNewsFeed()
-                _uiState.update { it.copy(newsFeed = news) }
+                val rawNews = repo.fetchNewsFeed()
+                rawNewsFeed = rawNews
+                val lang = _uiState.value.languageCode
+                _uiState.update { it.copy(isTranslatingNews = true) }
+                val translated = repo.translateNewsFeed(rawNews, lang)
+                _uiState.update {
+                    it.copy(
+                        newsFeed = translated,
+                        selectedNewsCategory = translated.categories.firstOrNull() ?: it.selectedNewsCategory,
+                        isTranslatingNews = false
+                    )
+                }
             }
         }
     }
@@ -260,6 +291,15 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
             _uiState.update { it.copy(isAnalyzingBuyZone = true) }
             val funding = _uiState.value.assets.find { it.symbol == symbol }?.fundingRate ?: 0.0001
             val result = repo.runMultiTimeframeBestBuyAnalysis(symbol, funding)
+            _uiState.update { it.copy(bestBuyZoneResult = result, isAnalyzingBuyZone = false) }
+        }
+    }
+
+    fun runBestSellZoneAnalysis(symbol: String = _uiState.value.selectedSymbol) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAnalyzingBuyZone = true) }
+            val funding = _uiState.value.assets.find { it.symbol == symbol }?.fundingRate ?: 0.0001
+            val result = repo.runMultiTimeframeBestSellAnalysis(symbol, funding)
             _uiState.update { it.copy(bestBuyZoneResult = result, isAnalyzingBuyZone = false) }
         }
     }
@@ -398,7 +438,7 @@ class CrypTopViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             while (isActive) {
                 delay(12_000L)
-                val updated = repo.fetchMarketAssets(_uiState.value.watchlistSymbols, favorites)
+                val updated = repo.fetchMarketAssets(_uiState.value.watchlistSymbols, favorites, _uiState.value.assets)
                 if (updated.isNotEmpty()) {
                     _uiState.update { it.copy(assets = updated) }
                     evaluateSimulatorTriggers(updated)
