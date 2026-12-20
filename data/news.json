@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T11:23:35.352126+00:00",
+  "updatedAt": "2026-12-20T11:30:34.793538+00:00",
   "dailyBrief": "Resumen diario automático de las principales fuentes cripto (The Block, CoinDesk, Cointelegraph y Decrypt). Se destacan movimientos institucionales en Bitcoin, actualizaciones de ecosistemas Layer 1/DeFi y novedades regulatorias clave.",
   "marketMood": "NEUTRAL",
   "categories": [
@@ -13,6 +13,45 @@
   "articles": [
     {
       "id": "news_1",
+      "title": "Canton Network activates post-quantum signatures 11 days after fast-tracking rollout",
+      "summary": "Canton holders aren't protected yet: in order to take advantage of the new signatures, they have to move their asssets to a compatible wallet.",
+      "source": "THE BLOCK",
+      "sourceColor": "#6366F1",
+      "category": "Macro & Mercado",
+      "sentiment": "NEUTRAL",
+      "impact": "MEDIO",
+      "url": "https://www.theblock.co/news/ecosystems/2026-12-19-canton-network-activates-post-quantum-signatures-11-days-after-fast-tracking-rollout-456221",
+      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/Canton-post-quantum-header-scaled.jpg",
+      "publishedAt": "Sat, 19 Dec 2026 23:08:53 +0000"
+    },
+    {
+      "id": "news_2",
+      "title": "Audited DeFi protocols Panoptic and EVAA lose over $1.5 million in separate exploits",
+      "summary": "The attacks show the limits of security audits in finding novel vulnerabilities in commonly-used decentralized finance protocols.",
+      "source": "THE BLOCK",
+      "sourceColor": "#6366F1",
+      "category": "DeFi & Web3",
+      "sentiment": "BEARISH",
+      "impact": "MEDIO",
+      "url": "https://www.theblock.co/news/defi/2026-12-19-audited-defi-protocols-panoptic-and-evaa-lose-over-1-5-million-in-separate-exploits-456225",
+      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/sasun-bughdaryan-KdCJ1nIkgOU-unsplash-scaled.jpg",
+      "publishedAt": "Sat, 19 Dec 2026 21:47:34 +0000"
+    },
+    {
+      "id": "news_3",
+      "title": "Gala Games hacker nets $4.5 million in exploit that researcher links to recent Fusionist attack",
+      "summary": "Gala appears to have tried to stop the attack by pausing its Ethereum bridge, only for the attacker to switch it back on and drain it.",
+      "source": "THE BLOCK",
+      "sourceColor": "#6366F1",
+      "category": "Altcoins",
+      "sentiment": "BEARISH",
+      "impact": "ALTO",
+      "url": "https://www.theblock.co/news/defi/2026-12-19-gala-games-hacker-nets-4-5-million-in-exploit-that-researcher-links-to-recent-fusionist-attack-456215",
+      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/kier-in-sight-archives-GJr3JFS5Xls-unsplash-scaled.jpg",
+      "publishedAt": "Sat, 19 Dec 2026 18:32:21 +0000"
+    },
+    {
+      "id": "news_4",
       "title": "Bitcoin’s ‘Waystone’ quantum plan drops Tripwire, old BTC wallets move $92 million, and more",
       "summary": "In today's newsletter, Bitcoin developers revise quantum upgrade proposal after community pushback; dormant bitcoin addresses move $92 million after more than a decade; and more.",
       "source": "THE BLOCK",
@@ -25,7 +64,7 @@
       "publishedAt": "Sat, 19 Dec 2026 05:30:00 +0000"
     },
     {
-      "id": "news_2",
+      "id": "news_5",
       "title": "SEC staff issues no-action letter letting Equiniti, Bullish convert shares to tokens",
       "summary": "The SEC said it would not recommend charges against Equiniti and Bullish as they seek to enable the conversion of traditional stock shares.",
       "source": "THE BLOCK",
@@ -38,7 +77,7 @@
       "publishedAt": "Fri, 18 Dec 2026 22:09:09 +0000"
     },
     {
-      "id": "news_3",
+      "id": "news_6",
       "title": "Binance adds USDC-settled perpetuals for chip stocks, gold and silver",
       "summary": "Binance is expanding on its Circle partnership with four new USDC-settled traditional asset perpetuals.",
       "source": "THE BLOCK",
@@ -51,7 +90,7 @@
       "publishedAt": "Fri, 18 Dec 2026 21:16:29 +0000"
     },
     {
-      "id": "news_4",
+      "id": "news_7",
       "title": "Kalshi and five Native American tribes launch prediction-markets consortium",
       "summary": "The partnership comes as tribal nations remain divided over prediction markets and how they should be regulated.",
       "source": "THE BLOCK",
@@ -64,7 +103,7 @@
       "publishedAt": "Fri, 18 Dec 2026 20:48:09 +0000"
     },
     {
-      "id": "news_5",
+      "id": "news_8",
       "title": "‘Serial liar’: Witkoff and Justin Sun continue to clash over World Liberty’s USD1 stablecoin",
       "summary": "Sun says World Liberty's USD1 stablecoin isn't safe to hold; Witkoff calls him a \"serial liar.\" USD1 supply has fallen ~51% in two months.",
       "source": "THE BLOCK",
@@ -77,46 +116,46 @@
       "publishedAt": "Fri, 18 Dec 2026 18:06:12 +0000"
     },
     {
-      "id": "news_6",
-      "title": "Ethereum developers dump 20 Hegota proposals to prioritize post-quantum security",
-      "summary": "Ethereum developers dropped 20 Hegotá proposals to prioritize the network's post-quantum migration.",
-      "source": "THE BLOCK",
-      "sourceColor": "#6366F1",
-      "category": "Altcoins",
-      "sentiment": "BEARISH",
-      "impact": "ALTO",
-      "url": "https://www.theblock.co/news/ecosystems/2026-12-18-ethereum-developers-dump-20-hegota-proposals-prioritize-post-quantum-security-456159",
-      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/GettyImages-1037473808-scaled.jpg",
-      "publishedAt": "Fri, 18 Dec 2026 16:53:55 +0000"
-    },
-    {
-      "id": "news_7",
-      "title": "Standard Chartered sticks with bullish Arbitrum outlook despite crypto selloff",
-      "summary": "Standard Chartered's Geoffrey Kendrick maintained his bullish view on Arbitrum despite recently slashing his bitcoin price forecasts.",
-      "source": "THE BLOCK",
-      "sourceColor": "#6366F1",
-      "category": "Bitcoin",
-      "sentiment": "BULLISH",
-      "impact": "MEDIO",
-      "url": "https://www.theblock.co/news/markets/2026-12-18-standard-chartered-sticks-with-bullish-arbitrum-outlook-despite-crypto-selloff-456108",
-      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/GettyImages-542761490-scaled.jpg",
-      "publishedAt": "Fri, 18 Dec 2026 14:00:00 +0000"
-    },
-    {
-      "id": "news_8",
-      "title": "Bittensor moves validators to post-quantum signatures, can activate emergency switch in under five minutes",
-      "summary": "Bittensor can restrict transfers using legacy signatures within minutes of a governance decision, its co-founder said.",
-      "source": "THE BLOCK",
-      "sourceColor": "#6366F1",
-      "category": "Macro & Mercado",
+      "id": "news_9",
+      "title": "Auditor downgraded pricing flaw 5 months before it cost Hylo depositors $9.9 million",
+      "summary": "",
+      "source": "CoinDesk",
+      "sourceColor": "#F59E0B",
+      "category": "Regulación",
       "sentiment": "NEUTRAL",
       "impact": "MEDIO",
-      "url": "https://www.theblock.co/news/ecosystems/2026-12-18-bittensor-moves-validators-to-post-quantum-signatures-can-activate-emergency-switch-in-under-five-minutes-456121",
-      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/getty-images-_LIZ36OHGKk-unsplash-scaled.jpg",
-      "publishedAt": "Fri, 18 Dec 2026 14:00:00 +0000"
+      "url": "https://www.coindesk.com/business/2026/12/19/auditor-downgraded-pricing-flaw-5-months-before-it-cost-hylo-depositors-usd9-9-million",
+      "imageUrl": "https://cdn.sanity.io/images/s3y3vcno/production/44dbd9510a85f86b1a9b5b4125fa629384ef4076-1920x1080.jpg?fm=jpg&w=800&h=450&crop=focalpoint&fit=clip",
+      "publishedAt": "Sat, 19 Dec 2026 15:00:00 +0000"
     },
     {
-      "id": "news_9",
+      "id": "news_10",
+      "title": "Tether says it can put more money behind USDT after risky bitcoin, gold bets revive scrutiny",
+      "summary": "",
+      "source": "CoinDesk",
+      "sourceColor": "#F59E0B",
+      "category": "Bitcoin",
+      "sentiment": "NEUTRAL",
+      "impact": "ALTO",
+      "url": "https://www.coindesk.com/business/2026/12/19/tether-says-it-can-put-more-money-behind-usdt-after-risky-bitcoin-gold-bets-revive-scrutiny",
+      "imageUrl": "https://cdn.sanity.io/images/s3y3vcno/production/0accd4532ad22f5f516e7ad9ed1c6e01e95493f0-1920x1080.png?fm=jpg&w=800&h=450&crop=focalpoint&fit=clip",
+      "publishedAt": "Sat, 19 Dec 2026 13:00:00 +0000"
+    },
+    {
+      "id": "news_11",
+      "title": "Bitcoin tops $47,000 after 6% jump as crypto rally wipes out $313 millon in BTC, ETH shorts",
+      "summary": "",
+      "source": "CoinDesk",
+      "sourceColor": "#F59E0B",
+      "category": "Bitcoin",
+      "sentiment": "BULLISH",
+      "impact": "ALTO",
+      "url": "https://www.coindesk.com/markets/2026/12/19/bitcoin-tops-usd47-000-in-6-jump-as-crypto-rally-wipes-out-usd313m-in-btc-eth-shorts",
+      "imageUrl": "https://cdn.sanity.io/images/s3y3vcno/production/3a10f0f1f99cb5edbe4443d5281553bd75080b6b-6048x4024.jpg?fm=jpg&w=800&h=450&crop=focalpoint&fit=clip",
+      "publishedAt": "Sat, 19 Dec 2026 12:39:00 +0000"
+    },
+    {
+      "id": "news_12",
       "title": "Army sergeant who won $400,000 on Polymarket Maduro trade convicted of wire fraud",
       "summary": "",
       "source": "CoinDesk",
@@ -129,7 +168,7 @@
       "publishedAt": "Fri, 18 Dec 2026 23:42:28 +0000"
     },
     {
-      "id": "news_10",
+      "id": "news_13",
       "title": "Bullish, Equiniti plan to make traditional stocks convertible into digital shares around the clock",
       "summary": "",
       "source": "CoinDesk",
@@ -142,7 +181,7 @@
       "publishedAt": "Fri, 18 Dec 2026 19:09:13 +0000"
     },
     {
-      "id": "news_11",
+      "id": "news_14",
       "title": "Coinbase taps former Deribit CEO Luuk Strijers to lead exchange business in reorganization",
       "summary": "",
       "source": "CoinDesk",
@@ -155,7 +194,7 @@
       "publishedAt": "Fri, 18 Dec 2026 19:02:37 +0000"
     },
     {
-      "id": "news_12",
+      "id": "news_15",
       "title": "Bitcoin’s year in summary: More pain, less gain",
       "summary": "",
       "source": "CoinDesk",
@@ -168,7 +207,7 @@
       "publishedAt": "Fri, 18 Dec 2026 12:22:40 +0000"
     },
     {
-      "id": "news_13",
+      "id": "news_16",
       "title": "Live updates: Bitcoin pulls off worst levels as stocks move higher",
       "summary": "",
       "source": "CoinDesk",
@@ -181,46 +220,33 @@
       "publishedAt": "Fri, 18 Dec 2026 10:37:46 +0000"
     },
     {
-      "id": "news_14",
-      "title": "Bank of Japan lifts rates to 31-year high as global tightening picks up",
-      "summary": "",
-      "source": "CoinDesk",
-      "sourceColor": "#F59E0B",
-      "category": "Regulación",
-      "sentiment": "BEARISH",
-      "impact": "MEDIO",
-      "url": "https://www.coindesk.com/markets/2026/12/18/bank-of-japan-lift-rates-to-31-year-high-as-global-tightening-continues-bitcoin-barely-budges",
-      "imageUrl": "https://cdn.sanity.io/images/s3y3vcno/production/1d87eabe2ada7e5c5fb5014805876879c803feba-3388x2472.jpg?fm=jpg&w=800&h=450&crop=focalpoint&fit=clip",
-      "publishedAt": "Fri, 18 Dec 2026 07:52:10 +0000"
-    },
-    {
-      "id": "news_15",
-      "title": "Bitcoin developers pitch 'Waystone' to guard against quantum computers",
-      "summary": "",
-      "source": "CoinDesk",
-      "sourceColor": "#F59E0B",
-      "category": "Bitcoin",
-      "sentiment": "BULLISH",
-      "impact": "ALTO",
-      "url": "https://www.coindesk.com/tech/2026/12/18/bitcoin-developers-pitch-waystone-to-guard-against-quantum-computers",
-      "imageUrl": "https://cdn.sanity.io/images/s3y3vcno/production/8527c90ca414af266c959c9ac4185d9a616d524a-1152x648.png?fm=jpg&w=800&h=450&crop=focalpoint&fit=clip",
-      "publishedAt": "Fri, 18 Dec 2026 05:30:56 +0000"
-    },
-    {
-      "id": "news_16",
-      "title": "Cash App builder Block to pay $1 billion to settle Bank Secrecy Act violations",
-      "summary": "",
-      "source": "CoinDesk",
-      "sourceColor": "#F59E0B",
-      "category": "Regulación",
-      "sentiment": "BEARISH",
-      "impact": "ALTO",
-      "url": "https://www.coindesk.com/policy/2026/12/17/cash-app-builder-block-to-pay-usd1-billion-to-settle-bank-secrecy-act-violations",
-      "imageUrl": "https://cdn.sanity.io/images/s3y3vcno/production/e1212396afff9d6b25bf11fb589808a5d8146ef0-3000x2000.jpg?fm=jpg&w=800&h=450&crop=focalpoint&fit=clip",
-      "publishedAt": "Thu, 17 Dec 2026 21:47:02 +0000"
-    },
-    {
       "id": "news_17",
+      "title": "Ethereum wallets should be quantum-safe without moving funds in 2027",
+      "summary": "Developers have scheduled two upgrades for the Hegótá fork next year",
+      "source": "COINTELEGRAPH",
+      "sourceColor": "#EAB308",
+      "category": "Altcoins",
+      "sentiment": "BULLISH",
+      "impact": "MEDIO",
+      "url": "https://cointelegraph.com/news/ethereum-wallets-should-be-quantum-safe-without-moving-funds-in-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "imageUrl": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MA9AYBHNMCQM2DNRH5R69MCS/gym-up-eth-1.jpg",
+      "publishedAt": "Sun, 20 Dec 2026 09:05:00 +0000"
+    },
+    {
+      "id": "news_18",
+      "title": "Korean crypto investors feeling quantum anxiety as they near retirement: Report",
+      "summary": "Investors 40 and above make up about 80 percent of crypto holdings in Korea.",
+      "source": "COINTELEGRAPH",
+      "sourceColor": "#EAB308",
+      "category": "Macro & Mercado",
+      "sentiment": "NEUTRAL",
+      "impact": "MEDIO",
+      "url": "https://cointelegraph.com/news/korean-investors-feeling-quantum-anxiety-as-they-near-retirement-report?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "imageUrl": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MA96CT5JH6P1DWGR5YGPN86Z/hi-why-south-korea-is-struggling-to-decide-who-can-issue-stablecoins-variant.jpg",
+      "publishedAt": "Sun, 20 Dec 2026 07:43:00 +0000"
+    },
+    {
+      "id": "news_19",
       "title": "Binance restricts KuCoin transactions following EU sanctions",
       "summary": "The crypto exchange warned that attempted transactions involving sanctioned entities could trigger compliance reviews and wallet restrictions.",
       "source": "COINTELEGRAPH",
@@ -233,7 +259,7 @@
       "publishedAt": "Fri, 18 Dec 2026 22:05:48 +0000"
     },
     {
-      "id": "news_18",
+      "id": "news_20",
       "title": "Here’s what happened in crypto today",
       "summary": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
       "source": "COINTELEGRAPH",
@@ -246,7 +272,7 @@
       "publishedAt": "Fri, 18 Dec 2026 21:58:56 +0000"
     },
     {
-      "id": "news_19",
+      "id": "news_21",
       "title": "Bittensor upgrades to quantum-resistant signatures with emergency ‘kill switch’",
       "summary": "The decentralized AI network says it has secured its core infrastructure against quantum threats without requiring TAO holders to migrate their wallets.",
       "source": "COINTELEGRAPH",
@@ -259,7 +285,7 @@
       "publishedAt": "Fri, 18 Dec 2026 21:31:21 +0000"
     },
     {
-      "id": "news_20",
+      "id": "news_22",
       "title": "Texas adopts new power grid fees for Bitcoin miners, AI data centers",
       "summary": "The rules could drive up electricity costs for large power users, despite opposition from the Trump family-backed mining company American Bitcoin.",
       "source": "COINTELEGRAPH",
@@ -272,7 +298,7 @@
       "publishedAt": "Fri, 18 Dec 2026 21:09:22 +0000"
     },
     {
-      "id": "news_21",
+      "id": "news_23",
       "title": "French Parliament passes 2027 budget without stablecoin swap tax",
       "summary": "A separate bill would tax gains on swaps into certain stablecoins and require wallet reporting if self-custodied holdings exceed 50,000 euros.",
       "source": "COINTELEGRAPH",
@@ -285,7 +311,7 @@
       "publishedAt": "Fri, 18 Dec 2026 20:49:01 +0000"
     },
     {
-      "id": "news_22",
+      "id": "news_24",
       "title": "SEC staff grants relief for Bullish, Equiniti stock tokenization",
       "summary": "The decision marks the second instance of regulatory relief involving tokenized securities this week, following a similar move involving asset manager WisdomTree.",
       "source": "COINTELEGRAPH",
@@ -298,33 +324,20 @@
       "publishedAt": "Fri, 18 Dec 2026 20:42:03 +0000"
     },
     {
-      "id": "news_23",
-      "title": "Bitcoin reclaims $45K as Japan raises interest rates to 31-year high",
-      "summary": "Bitcoin recovered above $45,000 as Japan raised interest rates to their highest level since 1995.",
-      "source": "COINTELEGRAPH",
-      "sourceColor": "#EAB308",
-      "category": "Bitcoin",
-      "sentiment": "NEUTRAL",
-      "impact": "ALTO",
-      "url": "https://cointelegraph.com/markets/bitcoin-reclaims-45k-japan-raises-interest-rates-31-year-high?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-      "imageUrl": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MA502FRBQ7RZ74756ZM4KGB5/people-street-bitcoin.jpg",
-      "publishedAt": "Fri, 18 Dec 2026 17:40:44 +0000"
-    },
-    {
-      "id": "news_24",
-      "title": "Bitget secures Dubai license for spot and margin crypto trading",
-      "summary": "Bitget plans to offer eligible UAE residents margin trading with up to 5x leverage once it receives the necessary operational approval.",
-      "source": "COINTELEGRAPH",
-      "sourceColor": "#EAB308",
-      "category": "Regulación",
-      "sentiment": "NEUTRAL",
-      "impact": "ALTO",
-      "url": "https://cointelegraph.com/news/bitget-receives-full-vasp-license-dubais-vara?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-      "imageUrl": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MA4PBPWY38NRNSY4VR13P0KA/hi-follow-up-license-blockchain-bitget-1.jpg",
-      "publishedAt": "Fri, 18 Dec 2026 14:35:31 +0000"
-    },
-    {
       "id": "news_25",
+      "title": "Base and Arbitrum Race to Quantum-Proof Your Crypto Wallet by 2027",
+      "summary": "Ethereum scaling networks Base and Arbitrum are pushing for quantum-resistant upgrades. Here's how the networks are approaching it.",
+      "source": "Decrypt",
+      "sourceColor": "#10B981",
+      "category": "Altcoins",
+      "sentiment": "BULLISH",
+      "impact": "MEDIO",
+      "url": "https://decrypt.co/385513/base-arbitrum-quantum-proof-crypto-wallets-2027",
+      "imageUrl": "https://cdn.decrypt.co/wp-content/uploads/2026/04/quantum-decrypt-style-gID_7.jpg",
+      "publishedAt": "Sat, 19 Dec 2026 15:01:03 +0000"
+    },
+    {
+      "id": "news_26",
       "title": "Crypto Thefts Topped a Record $10 Billion in 2026—With North Korea Behind Most of It",
       "summary": "Chainalysis says more than $10 billion was stolen this year, over double 2025, with North Korea behind about 86% of it and attackers increasingly hunting the richest wallets.",
       "source": "Decrypt",
@@ -337,7 +350,7 @@
       "publishedAt": "Fri, 18 Dec 2026 21:36:02 +0000"
     },
     {
-      "id": "news_26",
+      "id": "news_27",
       "title": "13 Years Ago, a Bitcoin Meme Was Born: Who Is Still HODLing?",
       "summary": "One drunken typo became a philosophy for Bitcoin investors. Thirteen years later, the strategy has paid off handsomely for early hodlers.",
       "source": "Decrypt",
@@ -350,7 +363,7 @@
       "publishedAt": "Fri, 18 Dec 2026 19:36:02 +0000"
     },
     {
-      "id": "news_27",
+      "id": "news_28",
       "title": "Coinbase Drops Identity Verification Provider After Customer Data Breach",
       "summary": "Coinbase says customer funds remain secure, but it has stopped sharing information with the identity verification company after a security breach affected an undisclosed number of the crypto exchange’s customers.",
       "source": "Decrypt",
@@ -363,7 +376,7 @@
       "publishedAt": "Fri, 18 Dec 2026 17:52:03 +0000"
     },
     {
-      "id": "news_28",
+      "id": "news_29",
       "title": "Bitcoin Whale Moves $23 Million in BTC After 15 Years of Dormancy",
       "summary": "The coins were worth just over $4,000 in 2011. The transfer comes amid a wave of activity among early Bitcoin holders, but there's no evidence the whale actually sold them.",
       "source": "Decrypt",
@@ -376,7 +389,7 @@
       "publishedAt": "Fri, 18 Dec 2026 17:08:44 +0000"
     },
     {
-      "id": "news_29",
+      "id": "news_30",
       "title": "North Korean Hackers Posed as Crypto Firm 'CITA Lab' to Target DevOps Staff: FBI",
       "summary": "The FBI said North Korea's TraderTraitor used fake job listings and \"code review tests\" to plant malware and steal crypto from companies.",
       "source": "Decrypt",
@@ -387,19 +400,6 @@
       "url": "https://decrypt.co/385371/north-korean-hackers-posed-as-crypto-firm-cita-lab-to-target-devops-staff-fbi",
       "imageUrl": "https://cdn.decrypt.co/wp-content/uploads/2026/02/dprk-north-korea-hacker-decrypt-style-gID_7.jpg",
       "publishedAt": "Fri, 18 Dec 2026 13:18:36 +0000"
-    },
-    {
-      "id": "news_30",
-      "title": "Morning Minute: Anthropic Offers $100M to Test Claude’s Biology Ideas",
-      "summary": "The AI discoveries are branching into biology, but this round won’t be taking scientists’ jobs—in fact the opposite.",
-      "source": "Decrypt",
-      "sourceColor": "#10B981",
-      "category": "Macro & Mercado",
-      "sentiment": "NEUTRAL",
-      "impact": "MEDIO",
-      "url": "https://decrypt.co/385368/morning-minute-anthropic-offers-100m-to-test-claudes-biology-ideas",
-      "imageUrl": "https://cdn.decrypt.co/wp-content/uploads/2026/02/decrypt-style-anthropic-claude-gID_7.jpg",
-      "publishedAt": "Fri, 18 Dec 2026 13:07:43 +0000"
     }
   ]
 }
