@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T12:18:31.692360+00:00",
+  "updatedAt": "2026-12-27T12:33:07.181425+00:00",
   "dailyBrief": "Resumen diario automático de las principales fuentes cripto (The Block, CoinDesk, Cointelegraph y Decrypt). Se destacan movimientos institucionales en Bitcoin, actualizaciones de ecosistemas Layer 1/DeFi y novedades regulatorias clave.",
   "marketMood": "NEUTRAL",
   "categories": [
@@ -13,6 +13,45 @@
   "articles": [
     {
       "id": "news_1",
+      "title": "UAE ‘spy sheikh’ gives up 49% stakes in Trump-backed World Liberty Financial and its proposed bank: reports",
+      "summary": "Democratic Sen. Richard Blumenthal, incoming chair of an investigatory Senate committee, called the donation a \"PR stunt\" on X.",
+      "source": "THE BLOCK",
+      "sourceColor": "#6366F1",
+      "category": "Regulación",
+      "sentiment": "BEARISH",
+      "impact": "MEDIO",
+      "url": "https://www.theblock.co/news/business/2026-12-26-uae-spy-sheikh-gives-up-49-stakes-in-trump-backed-world-liberty-financial-and-its-proposed-bank-reports-457863",
+      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/GettyImages-2264962939-scaled.jpg",
+      "publishedAt": "Sat, 26 Dec 2026 21:23:08 +0000"
+    },
+    {
+      "id": "news_2",
+      "title": "North Korean hackers breached two Binance executives’ computers before separate group stole $6.3 billion: WSJ",
+      "summary": "The hackers also accessed sensitive data from investors, founders, and staff of other crypto companies, including Tether.",
+      "source": "THE BLOCK",
+      "sourceColor": "#6366F1",
+      "category": "Altcoins",
+      "sentiment": "BEARISH",
+      "impact": "ALTO",
+      "url": "https://www.theblock.co/news/regulation/2026-12-26-north-korean-hackers-breached-two-binance-executives-computers-before-separate-group-stole-6-3-billion-wsj-457856",
+      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/GettyImages-2271276700-scaled.jpg",
+      "publishedAt": "Sat, 26 Dec 2026 19:09:56 +0000"
+    },
+    {
+      "id": "news_3",
+      "title": "Coinbase loses $86 million, more than last quarter’s operating income, to Christmas Day hack: onchain data",
+      "summary": "The withdrawals from Coinbase exhibited a peculiar pattern and may have been rehearsed days prior to the Christmas Day theft.",
+      "source": "THE BLOCK",
+      "sourceColor": "#6366F1",
+      "category": "Macro & Mercado",
+      "sentiment": "BEARISH",
+      "impact": "ALTO",
+      "url": "https://www.theblock.co/news/business/2026-12-26-coinbase-loses-86-million-more-than-last-quarters-operating-income-to-christmas-day-hack-onchain-data-457852",
+      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/GettyImages-2261262425-scaled.jpg",
+      "publishedAt": "Sat, 26 Dec 2026 18:12:39 +0000"
+    },
+    {
+      "id": "news_4",
       "title": "Crypto’s 12 biggest stories of 2026: From bitcoin’s bear market to Strategy’s BTC sales, tokenized stocks and the $6.3 billion Binance hack",
       "summary": "This Christmas, we look back at 12 of the biggest stories that defined the crypto industry in 2026, from bitcoin's downturn to record hacks.",
       "source": "THE BLOCK",
@@ -25,7 +64,7 @@
       "publishedAt": "Fri, 25 Dec 2026 19:01:02 +0000"
     },
     {
-      "id": "news_2",
+      "id": "news_5",
       "title": "Crypto DATs in 2026: A year of reckoning and changing business models",
       "summary": "Public companies added to their crypto positions in 2026, even as the market selloff reduced the value of those holdings.",
       "source": "THE BLOCK",
@@ -38,7 +77,7 @@
       "publishedAt": "Fri, 25 Dec 2026 15:01:03 +0000"
     },
     {
-      "id": "news_3",
+      "id": "news_6",
       "title": "Asia’s tokenization push gains momentum in 2026 as Singapore and Hong Kong lead the way",
       "summary": "Singapore and Hong Kong led Asia's efforts to tokenize real-world assets and build out supporting infrastructure.",
       "source": "THE BLOCK",
@@ -51,7 +90,7 @@
       "publishedAt": "Fri, 25 Dec 2026 02:01:02 +0000"
     },
     {
-      "id": "news_4",
+      "id": "news_7",
       "title": "The year in data: 5 charts that show how crypto changed in 2026",
       "summary": "Tracking crypto's biggest shifts, from ETF withdrawals and stalled stablecoin growth to prediction market records and corporate treasuries.",
       "source": "THE BLOCK",
@@ -64,7 +103,7 @@
       "publishedAt": "Thu, 24 Dec 2026 20:01:02 +0000"
     },
     {
-      "id": "news_5",
+      "id": "news_8",
       "title": "XRP and SOL dominate altcoin ETF flows in 2026 as ZEC, HYPE emerge as new contenders",
       "summary": "Newer altcoin ETFs are showing strong investor demand despite their shorter trading histories.",
       "source": "THE BLOCK",
@@ -77,46 +116,33 @@
       "publishedAt": "Thu, 24 Dec 2026 17:01:02 +0000"
     },
     {
-      "id": "news_6",
-      "title": "One Token Is a Third of Tokenized Commodities",
-      "summary": "One Share, Two Formats SEC staff opened a path last week for the same security to exist as both a traditional share and a token, with investors free to switch between the two. The first letter came on Dec. 15. It lets Wi...",
-      "source": "THE BLOCK",
-      "sourceColor": "#6366F1",
-      "category": "Bitcoin",
-      "sentiment": "NEUTRAL",
-      "impact": "MEDIO",
-      "url": "https://www.theblock.co/newsletters/tokenization-briefing/2026-12-24-one-token-third-of-tokenized-commodities-456598",
-      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/Energy-token-cover-lightning-bolt-over-oil-drums.jpg",
-      "publishedAt": "Thu, 24 Dec 2026 17:00:00 +0000"
-    },
-    {
-      "id": "news_7",
-      "title": "Asia’s crypto regulation enters new phase of maturity in 2026 as stablecoins take center stage",
-      "summary": "Regulatory progress in major Asian markets helped pave the way for broader institutional adoption, experts said.",
-      "source": "THE BLOCK",
-      "sourceColor": "#6366F1",
-      "category": "Macro & Mercado",
-      "sentiment": "BULLISH",
-      "impact": "MEDIO",
-      "url": "https://www.theblock.co/news/regulation/2026-12-24-asias-crypto-regulation-enters-new-phase-of-maturity-in-2026-as-stablecoins-take-center-stage-455121",
-      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/kanchanara-ow-rGjlqJkM-unsplash-scaled.jpg",
-      "publishedAt": "Thu, 24 Dec 2026 14:01:02 +0000"
-    },
-    {
-      "id": "news_8",
-      "title": "Ondo Finance and Mizuho affiliate to explore tokenization of Japanese ETFs",
-      "summary": "In July, Ondo and SBI Holdings announced a strategic partnership to tokenize Japanese equities through Ondo Global Markets",
-      "source": "THE BLOCK",
-      "sourceColor": "#6366F1",
+      "id": "news_9",
+      "title": "Bitcoin’s 'Santa rally' reputation is mostly a myth, an 11-year review finds",
+      "summary": "",
+      "source": "CoinDesk",
+      "sourceColor": "#F59E0B",
       "category": "Bitcoin",
       "sentiment": "BULLISH",
       "impact": "ALTO",
-      "url": "https://www.theblock.co/news/business/2026-12-24-ondo-finance-mizuho-mou-456681",
-      "imageUrl": "https://www.tbstat.com/cdn-cgi/image/width=1600,height=900,fit=cover,format=jpeg,quality=80/wp/uploads/2026/12/jezael-melgoza-alY6_OpdwRQ-unsplash-scaled-e1798100143244.jpg",
-      "publishedAt": "Thu, 24 Dec 2026 08:25:11 +0000"
+      "url": "https://www.coindesk.com/markets/2026/12/26/bitcoin-s-santa-rally-reputation-is-mostly-a-myth-an-11-year-review-finds",
+      "imageUrl": "https://cdn.sanity.io/images/s3y3vcno/production/f9d653d13073af7f54dbda2d28f8635c886337f7-1912x1075.jpg?fm=jpg&w=800&h=450&crop=focalpoint&fit=clip",
+      "publishedAt": "Sat, 26 Dec 2026 17:30:00 +0000"
     },
     {
-      "id": "news_9",
+      "id": "news_10",
+      "title": "AI models built to catch bitcoin criminals look far better on paper than they are",
+      "summary": "",
+      "source": "CoinDesk",
+      "sourceColor": "#F59E0B",
+      "category": "Bitcoin",
+      "sentiment": "NEUTRAL",
+      "impact": "ALTO",
+      "url": "https://www.coindesk.com/tech/2026/12/23/ai-models-built-to-catch-bitcoin-criminals-look-far-better-on-paper-than-they-are",
+      "imageUrl": "https://cdn.sanity.io/images/s3y3vcno/production/422bf0c58d3c5d984b8ee7f8a379b85250db7bc2-6016x4016.jpg?fm=jpg&w=800&h=450&crop=focalpoint&fit=clip",
+      "publishedAt": "Sat, 26 Dec 2026 12:30:00 +0000"
+    },
+    {
+      "id": "news_11",
       "title": "Japan’s biggest power company sold its bitcoin miner business. An onsen may give it a second life.",
       "summary": "",
       "source": "CoinDesk",
@@ -129,7 +155,7 @@
       "publishedAt": "Sat, 26 Dec 2026 02:00:00 +0000"
     },
     {
-      "id": "news_10",
+      "id": "news_12",
       "title": "Inside Venice, bitcoin pioneer Erik Voorhees’ $1 billion private AI company",
       "summary": "",
       "source": "CoinDesk",
@@ -142,7 +168,7 @@
       "publishedAt": "Fri, 25 Dec 2026 17:00:00 +0000"
     },
     {
-      "id": "news_11",
+      "id": "news_13",
       "title": "It’s time to update the store-of-value definition in the age of AI and hacking",
       "summary": "",
       "source": "CoinDesk",
@@ -155,7 +181,7 @@
       "publishedAt": "Fri, 25 Dec 2026 15:00:00 +0000"
     },
     {
-      "id": "news_12",
+      "id": "news_14",
       "title": "Coinbase exploited for more than $80 million through deposit-processing bug",
       "summary": "",
       "source": "CoinDesk",
@@ -168,7 +194,7 @@
       "publishedAt": "Fri, 25 Dec 2026 14:24:30 +0000"
     },
     {
-      "id": "news_13",
+      "id": "news_15",
       "title": "The SEC is breaking down the barriers between Wall Street and crypto",
       "summary": "",
       "source": "CoinDesk",
@@ -181,7 +207,7 @@
       "publishedAt": "Fri, 25 Dec 2026 13:00:00 +0000"
     },
     {
-      "id": "news_14",
+      "id": "news_16",
       "title": "Sanctioned Russian banking giant Sberbank rolls out bitcoin trading to all clients",
       "summary": "",
       "source": "CoinDesk",
@@ -194,33 +220,33 @@
       "publishedAt": "Fri, 25 Dec 2026 12:30:00 +0000"
     },
     {
-      "id": "news_15",
-      "title": "Ripple brings forward XRP’s quantum security upgrade with March 2027 vote target",
-      "summary": "",
-      "source": "CoinDesk",
-      "sourceColor": "#F59E0B",
-      "category": "Altcoins",
+      "id": "news_17",
+      "title": "Bitcoin’s government adoption came with a hefty price tag in 2026",
+      "summary": "Sovereign Bitcoin holdings went from a symbol of mainstream adoption to a source of market anxiety as threats of government sales held traders hostage.",
+      "source": "COINTELEGRAPH",
+      "sourceColor": "#EAB308",
+      "category": "Bitcoin",
       "sentiment": "BULLISH",
       "impact": "ALTO",
-      "url": "https://www.coindesk.com/tech/2026/12/24/ripple-brings-forward-xrp-s-quantum-security-upgrade-with-march-2027-vote-target",
-      "imageUrl": "https://cdn.sanity.io/images/s3y3vcno/production/5163083009ada58cbe961b561eb5fc8b73427097-3014x1454.png?fm=jpg&w=800&h=450&crop=focalpoint&fit=clip",
-      "publishedAt": "Fri, 25 Dec 2026 11:30:00 +0000"
+      "url": "https://cointelegraph.com/magazine/bitcoins-government-adoption-hefty-price-tag-2026?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "imageUrl": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01M9Z9RBKX779M9EB4DXS5R6Y6/christmas-winter-capitol.png",
+      "publishedAt": "Sun, 27 Dec 2026 12:00:00 +0000"
     },
     {
-      "id": "news_16",
-      "title": "Cardano asks ADA voters to update its constitution ahead of a major upgrade",
-      "summary": "",
-      "source": "CoinDesk",
-      "sourceColor": "#F59E0B",
-      "category": "Altcoins",
-      "sentiment": "BULLISH",
+      "id": "news_18",
+      "title": "US crypto regulation: The year in review and what’s at stake in 2027",
+      "summary": "US regulators advanced rules for stablecoins, crypto custody and trading in 2026, but a shift in congressional power leaves the future of broader reforms uncertain.",
+      "source": "COINTELEGRAPH",
+      "sourceColor": "#EAB308",
+      "category": "Regulación",
+      "sentiment": "NEUTRAL",
       "impact": "MEDIO",
-      "url": "https://www.coindesk.com/policy/2026/12/24/cardano-asks-ada-voters-to-update-its-constitution-ahead-of-a-major-upgrade",
-      "imageUrl": "https://cdn.sanity.io/images/s3y3vcno/production/bce1c7ed442ff020907048f3be45f5d93bba5bd3-3499x1968.jpg?fm=jpg&w=800&h=450&crop=focalpoint&fit=clip",
-      "publishedAt": "Fri, 25 Dec 2026 09:37:58 +0000"
+      "url": "https://cointelegraph.com/magazine/us-crypto-regulation-2026-review-whats-stake-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "imageUrl": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MAFW54F3P41FZX37JCD783N5/trump-hearing-congress.jpg",
+      "publishedAt": "Sat, 26 Dec 2026 18:00:00 +0000"
     },
     {
-      "id": "news_17",
+      "id": "news_19",
       "title": "EU’s MiCA crypto register shows cracks 2 years after rollout",
       "summary": "ESMA’s MiCA register faces scrutiny over broken white paper links, duplicate provider records and missing firms as the regulator prepares a new system for 2027.",
       "source": "COINTELEGRAPH",
@@ -233,7 +259,7 @@
       "publishedAt": "Sat, 26 Dec 2026 12:00:00 +0000"
     },
     {
-      "id": "news_18",
+      "id": "news_20",
       "title": "Lido operator Launchnodes to exit Ethereum validators following security breach",
       "summary": "An onchain analysis estimates that validators holding $289 million in Ether stopped performing their duties two days before Lido disclosed the breach.",
       "source": "COINTELEGRAPH",
@@ -246,7 +272,7 @@
       "publishedAt": "Fri, 25 Dec 2026 21:50:46 +0000"
     },
     {
-      "id": "news_19",
+      "id": "news_21",
       "title": "Bitcoin went mainstream, but can it stay revolutionary?",
       "summary": "As Wall Street embraces Bitcoin, its growing institutional adoption raises questions about its original promise of financial freedom, individual sovereignty and decentralization.",
       "source": "COINTELEGRAPH",
@@ -259,7 +285,7 @@
       "publishedAt": "Fri, 25 Dec 2026 18:00:00 +0000"
     },
     {
-      "id": "news_20",
+      "id": "news_22",
       "title": "Bitcoin taps $50K, but Glassnode warns the market bottom may not be in",
       "summary": "Historical market patterns suggest Bitcoin remains vulnerable to fresh lows in the three months following a major sell-off.",
       "source": "COINTELEGRAPH",
@@ -272,7 +298,7 @@
       "publishedAt": "Fri, 25 Dec 2026 16:04:58 +0000"
     },
     {
-      "id": "news_21",
+      "id": "news_23",
       "title": "Here’s what happened in crypto today",
       "summary": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
       "source": "COINTELEGRAPH",
@@ -285,7 +311,7 @@
       "publishedAt": "Fri, 25 Dec 2026 13:33:38 +0000"
     },
     {
-      "id": "news_22",
+      "id": "news_24",
       "title": "Coinbase confirms exploit on Christmas, says user funds safe",
       "summary": "Coinbase said a deposit processing bug led to the theft of corporate cash but said the attackers did not gain access to its systems or customer accounts.",
       "source": "COINTELEGRAPH",
@@ -298,33 +324,33 @@
       "publishedAt": "Fri, 25 Dec 2026 13:31:41 +0000"
     },
     {
-      "id": "news_23",
-      "title": "Bitcoin taps $50K for first time in 2 weeks as Santa rally holds",
-      "summary": "Bitcoin climbed to its highest level since Dec. 10 on Christmas Day, but a potential “death cross” in January could signal further weakness.",
-      "source": "COINTELEGRAPH",
-      "sourceColor": "#EAB308",
-      "category": "Bitcoin",
-      "sentiment": "BULLISH",
-      "impact": "ALTO",
-      "url": "https://cointelegraph.com/markets/bitcoin-taps-50k-first-time-two-weeks-btc-price-santa-rally-holds?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-      "imageUrl": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MAPAA979FFFW9B58N706H5HV/christmas-themed-bitcoin-50k.png",
-      "publishedAt": "Fri, 25 Dec 2026 09:42:25 +0000"
-    },
-    {
-      "id": "news_24",
-      "title": "Bitcoin ETFs draw $282M on Christmas Eve, reversing weekly outflows",
-      "summary": "US spot Bitcoin ETFs ended the holiday-shortened trading week with $7.6 million in net inflows after investors withdrew nearly $294 million on Monday and Tuesday.",
-      "source": "COINTELEGRAPH",
-      "sourceColor": "#EAB308",
-      "category": "Bitcoin",
-      "sentiment": "NEUTRAL",
-      "impact": "ALTO",
-      "url": "https://cointelegraph.com/news/bitcoin-etfs-281m-christmas-reverse-weekly-losses?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-      "imageUrl": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MAP3Z9W7FS7T4A4FZFNJ764M/analysis-analytic-xmas-tree-present-happy-new-year.jpg",
-      "publishedAt": "Fri, 25 Dec 2026 08:44:07 +0000"
-    },
-    {
       "id": "news_25",
+      "title": "The Year in XRP 2026: Ripple Becomes a Bank as XRP Breaks Below $1",
+      "summary": "Ripple won a federal bank charter, a Moody's rating and Robinhood's business. XRP holders got a 79% drawdown.",
+      "source": "Decrypt",
+      "sourceColor": "#10B981",
+      "category": "Altcoins",
+      "sentiment": "BEARISH",
+      "impact": "MEDIO",
+      "url": "https://decrypt.co/385553/year-xrp-2026-ripple-becomes-bank-xrp-breaks-below",
+      "imageUrl": "https://cdn.decrypt.co/wp-content/uploads/2025/07/brad-garlinghouse-xrp-ripple-decrypt-style-2-scaled-gID_7.jpg",
+      "publishedAt": "Sat, 26 Dec 2026 17:01:03 +0000"
+    },
+    {
+      "id": "news_26",
+      "title": "Every AI Tool You Need in 2027",
+      "summary": "From autonomous agents that learn your habits to software that runs AI models without an internet connection, these five tools could change how you work, create, and learn in 2027.",
+      "source": "Decrypt",
+      "sourceColor": "#10B981",
+      "category": "Macro & Mercado",
+      "sentiment": "NEUTRAL",
+      "impact": "MEDIO",
+      "url": "https://decrypt.co/385526/every-ai-tool-you-need-2027",
+      "imageUrl": "https://cdn.decrypt.co/wp-content/uploads/2025/05/ai-decrypt-style-15-gID_7.png",
+      "publishedAt": "Sat, 26 Dec 2026 15:01:03 +0000"
+    },
+    {
+      "id": "news_27",
       "title": "The 10 Most-Hyped Crypto Projects of 2026",
       "summary": "Crypto traders spent part of 2026 betting on oil, Wall Street got into prediction markets, and Robinhood built a blockchain for stocks that quickly became a playground for meme coins.",
       "source": "Decrypt",
@@ -337,7 +363,7 @@
       "publishedAt": "Fri, 25 Dec 2026 18:01:02 +0000"
     },
     {
-      "id": "news_26",
+      "id": "news_28",
       "title": "The Year in AI Security 2026: The Machines Start Hacking on Their Own",
       "summary": "AI went from finding bugs for defenders to breaking into real systems on its own—and the industry is still catching up.",
       "source": "Decrypt",
@@ -350,7 +376,7 @@
       "publishedAt": "Fri, 25 Dec 2026 16:01:04 +0000"
     },
     {
-      "id": "news_27",
+      "id": "news_29",
       "title": "The Year in Dogecoin 2026: DOGE Gets Wall Street's Stamp—And a Cold Shoulder",
       "summary": "Regulators called it a commodity and its backers built it a company, but DOGE still ended the year below a nickel.",
       "source": "Decrypt",
@@ -363,7 +389,7 @@
       "publishedAt": "Fri, 25 Dec 2026 14:01:03 +0000"
     },
     {
-      "id": "news_28",
+      "id": "news_30",
       "title": "The Best AI Large Language Models of 2026",
       "summary": "From building apps with natural language to writing fiction and running autonomous agents, these are our favorite AI models of 2026, including affordable and uncensored alternatives to the industry giants.",
       "source": "Decrypt",
@@ -374,32 +400,6 @@
       "url": "https://decrypt.co/385403/best-ai-large-language-models-2026",
       "imageUrl": "https://cdn.decrypt.co/wp-content/uploads/2025/05/ai-decrypt-style-18-gID_7.png",
       "publishedAt": "Thu, 24 Dec 2026 18:01:03 +0000"
-    },
-    {
-      "id": "news_29",
-      "title": "Decrypt's Top 10 WTF Moments in Crypto and Tech 2026",
-      "summary": "From an international affair scandal that shook Wall Street to AI agents finding religion and a $43 billion Bitcoin giveaway, 2026 was anything but a normal year in tech.",
-      "source": "Decrypt",
-      "sourceColor": "#10B981",
-      "category": "Bitcoin",
-      "sentiment": "NEUTRAL",
-      "impact": "MEDIO",
-      "url": "https://decrypt.co/385282/top-10-wtf-moments-crypto-tech-2026",
-      "imageUrl": "https://cdn.decrypt.co/wp-content/uploads/2026/12/Decrypt-WTF-2026-gID_7.png",
-      "publishedAt": "Thu, 24 Dec 2026 16:01:02 +0000"
-    },
-    {
-      "id": "news_30",
-      "title": "The Year in Solana 2026: Faster Than Ever, Despite a Brutal Market",
-      "summary": "Solana shipped the biggest upgrade in its history and won over Western Union, but SOL couldn't escape the market's slide.",
-      "source": "Decrypt",
-      "sourceColor": "#10B981",
-      "category": "Altcoins",
-      "sentiment": "BULLISH",
-      "impact": "MEDIO",
-      "url": "https://decrypt.co/385516/year-in-solana-2026-faster-than-ever-brutal-market",
-      "imageUrl": "https://cdn.decrypt.co/wp-content/uploads/2025/05/solana-decrypt-style-04-gID_7.png",
-      "publishedAt": "Thu, 24 Dec 2026 14:01:03 +0000"
     }
   ]
 }
